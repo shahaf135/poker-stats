@@ -274,7 +274,7 @@ async function flush(path){
  if(busy[path])return;busy[path]=1;
  while(pend[path]){const {obj}=pend[path];delete pend[path];
   try{const ref=db.doc(path);obj===null?await ref.delete():await ref.set(JSON.parse(JSON.stringify(obj)))}
-  catch(e){toast('השמירה נכשלה: '+(e?.message||e))}}
+  catch(e){toast(/permission/i.test(String(e?.code||e?.message||e))?'אין לחשבון הזה הרשאת עריכה. רק המנהלים שהוגדרו ב-Firebase יכולים לשמור.':'השמירה נכשלה: '+(e?.message||e))}}
  busy[path]=0;
 }
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:[...S.players.values()],games:[...S.games.values()]}))}catch(e){}}
@@ -341,7 +341,7 @@ function modal(title,body){return `<div class="ov"><div class="dlg" role="dialog
 /* live view */
 function vLive(){
  const g=openGame();
- if(!g)return vNew();
+ if(!g)return ro()?`<div class="band"><h2>אין ערב פעיל כרגע</h2><p class="mut" style="margin:8px 0 0">כשייפתח ערב חדש הוא יופיע כאן בזמן אמת. בינתיים אפשר לראות את ההיסטוריה והסטטיסטיקות.</p></div>`:vNew();
  const n=g.rows.length,k=sum(g.rows.map(r=>(r.buys||[]).length));
  const inGame=new Set(g.rows.map(r=>r.pid));
  const avail=roster().filter(p=>!inGame.has(p.id));
@@ -596,7 +596,7 @@ const A={
  rmrow:b=>{const g=openGame();g.rows.splice(+b.dataset.i,1);S.log=null;saveGame(g);render(true)},
  addp:()=>{const a=num($('#addamt').value);const sel=$('#addsel')?.value||'';const nm=$('#newname').value.trim();
   if(!sel&&!nm){toast('בחרו שחקן או הקלידו שם');return}if(!(a>0)){toast('הזינו בכמה השחקן נכנס');return}
-  const pid=sel||newPlayer(nm)?.id;if(pid)addToGame(pid,a)},
+  const pid=sel||newPlayer(nm)?.id;if(!pid)return;if(openGame()?.rows.some(r=>r.pid===pid)){toast(pname(pid)+' כבר יושב בשולחן. אפשר להוסיף לו כניסה מהכרטיס שלו.');return}addToGame(pid,a)},
  endnight:()=>{S.modal='settle';S.confirm=null;render(true)},
  addexp:()=>{const g=openGame();const a=num($('#expa').value);if(a<=0){toast('הזינו סכום להוצאה');return}const w=[...document.querySelectorAll('.expw input[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);if(!w.length){toast('בחרו לפחות שחקן אחד שמשתתף בהוצאה');return}const x={id:uid(),d:$('#expd').value.trim(),a,pid:$('#expp').value};if(w.length<g.rows.length)x.w=w;g.exp=[...(g.exp||[]),x];saveGame(g);render(true)},
  delexp:b=>{const g=openGame();g.exp=(g.exp||[]).filter((_,j)=>j!==+b.dataset.j);saveGame(g);render(true)},
@@ -646,7 +646,7 @@ app.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.ren){const p=S.players.get(t.dataset.ren);const v=t.value.trim();if(p&&v&&v!==p.name){savePlayer({...p,name:v});toast('השם עודכן')}}
  else if(t.id==='from'||t.id==='to'){S[t.id]=t.value;render(true)}
 });
-function route(){const h=location.hash.slice(1);S.view=['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
+function route(){const h=location.hash.slice(1);S.view=['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;if(S.modal&&S.modal.sum&&S.view!=='history')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
 addEventListener('hashchange',route);
 route();init();
 async function desk(){
