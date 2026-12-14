@@ -295,13 +295,14 @@ async function flush(path){
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:[...S.players.values()],games:[...S.games.values()]}))}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');(o.players||[]).forEach(p=>S.players.set(p.id,p));(o.games||[]).forEach(g=>S.games.set(g.id,g))}catch(e){}}
 const savePlayer=p=>{S.players.set(p.id,p);persist('players/'+p.id,p)};
-const delPlayer=id=>{S.players.delete(id);persist('players/'+id,null)};
+const gone=new Map();
+const delPlayer=id=>{gone.set('players/'+id,Date.now());S.players.delete(id);persist('players/'+id,null)};
 const saveGame=g=>{if(dirty===g.id){clearTimeout(gt);dirty=null}g.upd=Date.now();S.games.set(g.id,g);persist('games/'+g.id,g)};
-const delGame=id=>{if(dirty===id){clearTimeout(gt);dirty=null}S.games.delete(id);persist('games/'+id,null)};
+const delGame=id=>{gone.set('games/'+id,Date.now());if(dirty===id){clearTimeout(gt);dirty=null}S.games.delete(id);persist('games/'+id,null)};
 const saveGameSoon=g=>{S.games.set(g.id,g);dirty=g.id;clearTimeout(gt);gt=setTimeout(()=>saveGame(g),600)};
 function applySnap(key,snap){
  const pre=key+'/',old=S[key],next=new Map();
- for(const d of snap.docs){try{next.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id})}catch(e){}}
+ for(const d of snap.docs){const gt0=gone.get(pre+d.id);if(gt0&&Date.now()-gt0<15000)continue;try{next.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id})}catch(e){}}
  const keep=id=>{if(old.has(id))next.set(id,old.get(id));else next.delete(id)};
  for(const p of new Set([...Object.keys(pend),...Object.keys(busy).filter(k=>busy[k])]))if(p.startsWith(pre))keep(p.slice(pre.length));
  if(key==='games'&&dirty)keep(dirty);
@@ -345,10 +346,11 @@ function render(force){
  if(S.mode==='loading'){app.innerHTML=`<div style="padding:40px 0"><p class="mut">טוען את הנתונים…</p>${S.slow?`<p>הטעינה לוקחת זמן. אפשר להמשיך לחכות, או לעבוד עם נתונים שנשמרים רק בדפדפן הזה.</p><button data-act="local">עבוד במצב מקומי</button>`:''}</div>`;return}
  const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers,player:vPlayer}[S.view]||vLive;
  const sg=S.modal&&S.modal.sum&&S.games.get(S.modal.sum);
+ const od=app.querySelector('.dlg'),dKey=od&&od.getAttribute('aria-label'),dTop=od?od.scrollTop:0;
  app.innerHTML=(ro()?'<p class="robar">מצב צפייה: הנתונים מתעדכנים בזמן אמת. רק המנהל יכול לערוך.</p>':'')+v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
  if(S.view==='live')updSettle();
  if(S.view==='stats'||S.view==='player')drawChart();
- const dl=app.querySelector('.dlg');if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
+ const dl=app.querySelector('.dlg');if(dl&&dl.getAttribute('aria-label')===dKey){dl.scrollTop=dTop;requestAnimationFrame(()=>{dl.scrollTop=dTop})}if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
 }
 app.addEventListener('focusout',()=>setTimeout(()=>{if(deferred)render()},0));
 function modal(title,body){return `<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><h2 style="font-size:24px">${esc(title)}</h2><button class="x" data-act="mclose" aria-label="סגור">×</button></div><div class="db">${body}</div></div></div>`}
