@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#05070a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ערב פוקר">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול ערבי פוקר</title>
@@ -72,6 +77,13 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500;color:#c9ced6}
 .pot b{display:block;font-size:clamp(32px,6vw,48px);font-weight:600;line-height:1.05;color:var(--gold)}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .pl{background:rgba(5,7,10,.55);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.plink{color:inherit;text-decoration:none;border-bottom:1px dashed rgba(229,186,98,.45)}
+.plink:hover{color:var(--gold)}
+a.wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:12px;background:#1f8f55;color:#fff;font-weight:600;text-decoration:none;border:1px solid transparent}
+a.wa:hover{filter:brightness(1.1)}
+a.wa svg{width:18px;height:18px;flex:none}
+.pl.left{opacity:.75}
+.pl .lefttag{font-size:14px;color:var(--mut)}
 .pl .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pl .nm{font-size:18px;font-weight:600}
 .pl .amt{font-size:26px;font-weight:600}
@@ -165,7 +177,7 @@ header .wrap{padding-block:10px}
 .dlg{width:100%;border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0}
 .dlg .dh{padding:12px 16px}.dlg .dh h2{font-size:20px!important}
 .dlg .db{padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
-.dlg .acts{flex-wrap:nowrap;gap:8px}.dlg .acts button{flex:1 1 0;font-size:14px;padding:8px 6px;line-height:1.25}
+.dlg .acts{flex-wrap:nowrap;gap:8px}.dlg .acts button,.dlg .acts a.wa{flex:1 1 0;font-size:14px;padding:8px 6px;line-height:1.25;text-align:center}
 .figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fig{padding:12px 14px}
 .band{padding:18px 14px 22px;margin-top:14px}
@@ -254,7 +266,10 @@ const openGame=()=>[...S.games.values()].filter(g=>g.status==='open').sort((a,b)
 const closedGames=()=>[...S.games.values()].filter(g=>g.status==='closed').sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
 const roster=()=>[...S.players.values()].sort((a,b)=>a.name.localeCompare(b.name,'he'));
 const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
-const pcolor=id=>{const i=[...S.players.values()].sort((a,b)=>(a.created||0)-(b.created||0)).findIndex(p=>p.id===id);return i>=0&&i<8?PAL[i]:'#7d8a84'};
+const pcolor=id=>{const i=[...S.players.values()].sort((a,b)=>(a.created||0)-(b.created||0)).findIndex(p=>p.id===id);return i<0?'#7d8a84':i<8?PAL[i]:`hsl(${Math.round((i*137.508)%360)} 68% 60%)`};
+const plink=id=>`<a class="plink" href="#p-${esc(id)}">${esc(pname(id))}</a>`;
+const WA_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+const waLink=g=>`<a class="wa" href="https://wa.me/?text=${encodeURIComponent(summaryText(g))}" target="_blank" rel="noopener">${WA_ICON}שלח בוואטסאפ</a>`;
 
 /* Firebase (for the public site). Leave apiKey empty to keep using Claude's db or localStorage. */
 const FB_CONFIG={apiKey:'AIzaSyAuNmp9X9MSLFH_6OS2dJ_sQMm9GMUqN9M',authDomain:'poker-night-302f5.firebaseapp.com',projectId:'poker-night-302f5',storageBucket:'poker-night-302f5.firebasestorage.app',messagingSenderId:'219977839471',appId:'1:219977839471:web:cecf1d31cc41d06b41ee9a'};
@@ -328,11 +343,11 @@ function render(force){
  deferred=false;
  for(const l of document.querySelectorAll('#nav a')){if(l.getAttribute('href')==='#'+S.view)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}
  if(S.mode==='loading'){app.innerHTML=`<div style="padding:40px 0"><p class="mut">טוען את הנתונים…</p>${S.slow?`<p>הטעינה לוקחת זמן. אפשר להמשיך לחכות, או לעבוד עם נתונים שנשמרים רק בדפדפן הזה.</p><button data-act="local">עבוד במצב מקומי</button>`:''}</div>`;return}
- const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers}[S.view]||vLive;
+ const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers,player:vPlayer}[S.view]||vLive;
  const sg=S.modal&&S.modal.sum&&S.games.get(S.modal.sum);
  app.innerHTML=(ro()?'<p class="robar">מצב צפייה: הנתונים מתעדכנים בזמן אמת. רק המנהל יכול לערוך.</p>':'')+v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
  if(S.view==='live')updSettle();
- if(S.view==='stats')drawChart();
+ if(S.view==='stats'||S.view==='player')drawChart();
  const dl=app.querySelector('.dlg');if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
 }
 app.addEventListener('focusout',()=>setTimeout(()=>{if(deferred)render()},0));
@@ -349,11 +364,13 @@ function vLive(){
  return `<div class="band">
  <div class="thead"><div><h2>ערב פוקר · ${esc(fdate(g.date))}</h2><p class="mut" style="margin:6px 0 0">${n} שחקנים · ${k} כניסות</p></div>
  <div class="pot"><small>בקופה</small><b class="num">${esc(fmt(pot(g)))}</b>${R?`<small class="num">${fchips(pot(g)*R)} ז'יטונים</small>`:''}</div></div>
- <div class="players">${g.rows.map((r,i)=>{const b=r.buys||[];return `<div class="pl">
+ <div class="players">${g.rows.map((r,i)=>{const b=r.buys||[];const lv=r.left&&outOf(g,r)!=null;return `<div class="pl${lv?' left':''}">
   <div class="top"><span class="nm">${esc(pname(r.pid))}</span><span class="amt num">${esc(fmt(bin(r)))}</span></div>
   <div class="stacks" aria-label="${b.length} כניסות">${b.map(()=>'<i></i>').join('')}</div>
-  ${S.custom===i?`<form class="row" novalidate data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="10" min="0" placeholder="סכום" aria-label="סכום כניסה" value="${esc(b.length?b[b.length-1].a:'')}"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
-  `<div class="btns"><button class="chipbtn" data-act="custom" data-i="${i}">+ כניסה נוספת</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
+  ${lv?`<div class="lefttag">עזב באמצע הערב · יצא עם <b class="num">${esc(fmt(outOf(g,r)))}</b>${R?` (${fchips(+r.chips)} ז'יטונים)`:''}</div><div class="btns"><button data-act="unleave" data-i="${i}">החזר לשולחן</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:''}</div>`:
+  S.leave===i?`<form class="row" novalidate data-act="leavex" data-i="${i}"><input id="lx" type="number" inputmode="decimal" step="${R?1:10}" min="0" placeholder="${R?'כמה ז\'יטונים יצא':'עם כמה יצא (₪)'}" aria-label="סכום יציאה"><button class="pri">אישור</button><button type="button" data-act="lxcancel">ביטול</button></form>`:
+  S.custom===i?`<form class="row" novalidate data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="10" min="0" placeholder="סכום" aria-label="סכום כניסה" value="${esc(b.length?b[b.length-1].a:'')}"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
+  `<div class="btns"><button class="chipbtn" data-act="custom" data-i="${i}">+ כניסה נוספת</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button><button data-act="leave" data-i="${i}">עוזב</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
   ${S.log===i&&b.length?`<div class="log">${b.map((x,j)=>`<div class="lg"><span class="mut num">${x.t?hm(x.t):'--:--'}</span><input type="number" inputmode="decimal" min="0" step="any" value="${esc(x.a)}" data-buy="${i}:${j}" aria-label="סכום כניסה ${j+1}"><button class="x" data-act="delbuy" data-i="${i}" data-j="${j}" aria-label="מחק כניסה">×</button></div>`).join('')}</div>`:''}
  </div>`}).join('')}</div>
  <div class="row" style="margin-top:20px">
@@ -377,7 +394,7 @@ function settleHtml(g){
  <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><fieldset class="expw" style="border:0;padding:0;margin:0;flex:1 1 100%"><legend class="mut" style="padding:0;margin-bottom:4px"><small>מי משתתף בהוצאה</small></legend><div class="chips" style="margin:0">${g.rows.map(r=>`<label class="tg"><input type="checkbox" data-w="${esc(r.pid)}" checked> ${esc(pname(r.pid))}</label>`).join('')}</div></fieldset><button>הוסף</button></form>
  </div>
  <div><h3>מי מעביר למי</h3><div id="trs"></div>
- <div class="acts"><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
+ <div class="acts"><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button>${waLink(g)}<button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
  <div id="copyout"></div>
  </div>
  </section>`;
@@ -418,7 +435,7 @@ function gameDetail(g){
  ${n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `<tr><td><b>${esc(pname(x.pid))}</b></td><td>${(r.buys||[]).length}</td><td class="num">${esc(fmt(x.in))}</td><td class="num">${esc(fmt(x.out))}${R&&!blank(r.chips)?`<br><small class="mut">${fchips(r.chips)} ז'יטונים</small>`:''}</td><td>${snum(x.net)}</td>${hasExp?`<td>${snum(x.adj)}</td>`:''}</tr>`}).join('')}</tbody></table>
  ${hasExp?`<p class="mut"><small>הוצאות: ${(g.exp||[]).map(e=>`${esc(e.d||'הוצאה')} ${esc(fmt(e.a))} (שילם ${esc(pname(e.pid))}, מתחלק בין: ${esc(expFor(g,e))})`).join(' · ')}</small></p>`:''}</div>
  <div><h3 style="margin-bottom:4px">העברות</h3>${t.length?t.map(x=>trHtml(x,g.id)).join(''):'<p class="mut">אין העברות.</p>'}
- <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${S.confirm==='del'+g.id?'בטוח? לחץ שוב':'מחק'}</button></div><div id="copyout"></div></div></div>`;
+ <div class="acts">${waLink(g)}<button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${S.confirm==='del'+g.id?'בטוח? לחץ שוב':'מחק'}</button></div><div id="copyout"></div></div></div>`;
 }
 function openDebts(){
  const list=[];for(const g of closedGames())for(const t of transfers(g))if(!t.paid)list.push({...t,g});
@@ -495,11 +512,11 @@ function vStats(){
  ${rec.streak&&rec.streak.v>1?`<div class="card"><small class="mut">רצף ערבים ברווח</small><b>${esc(pname(rec.streak.pid))}</b><span>${rec.streak.v} ערבים ברצף</span></div>`:''}
  ${rec.buys?`<div class="card"><small class="mut">הכי הרבה כניסות בערב</small><b>${esc(pname(rec.buys.pid))}</b><span>${rec.buys.v} כניסות</span><small class="mut">${esc(fdate(rec.buys.d))}</small></div>`:''}
  </div></section>
- <section class="grid2"><div><h3 style="margin-bottom:14px">רווח / הפסד בתקופה</h3><div class="bars">${rows.map(r=>`<div class="bar"><b>${esc(pname(r.pid))}</b><div class="tk"><span style="width:${(Math.abs(r.net)/max*100).toFixed(1)}%;background:${r.net>=0?'var(--win)':'var(--red)'}"></span></div>${snum(r.net)}</div>`).join('')}</div></div>
+ <section class="grid2"><div><h3 style="margin-bottom:14px">רווח / הפסד בתקופה</h3><div class="bars">${rows.map(r=>`<div class="bar"><b>${plink(r.pid)}</b><div class="tk"><span style="width:${(Math.abs(r.net)/max*100).toFixed(1)}%;background:${r.net>=0?'var(--win)':'var(--red)'}"></span></div>${snum(r.net)}</div>`).join('')}</div></div>
  <div><h3 style="margin-bottom:6px">טבלת שחקנים</h3><table class="stack"><thead><tr><th>שחקן</th><th>ערבים</th><th>נכנס סה"כ</th><th>נטו</th><th>ממוצע לערב</th><th>ערב שיא</th><th>ערבים ברווח</th><th>רצף שיא</th></tr></thead><tbody>
- ${rows.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${r.n}</td><td class="num">${esc(fmt(r.in))}</td><td>${snum(r.net)}</td><td>${snum(r.net/r.n)}</td><td>${snum(r.best)}</td><td>${r.wins} מתוך ${r.n}</td><td>${r.streak}</td></tr>`).join('')}</tbody></table></div></section>
+ ${rows.map(r=>`<tr><td><b>${plink(r.pid)}</b></td><td>${r.n}</td><td class="num">${esc(fmt(r.in))}</td><td>${snum(r.net)}</td><td>${snum(r.net/r.n)}</td><td>${snum(r.best)}</td><td>${r.wins} מתוך ${r.n}</td><td>${r.streak}</td></tr>`).join('')}</tbody></table></div></section>
  ${mks.length>1?`<section><h3 style="margin-bottom:6px">לפי חודש</h3><div class="scroll"><table><thead><tr><th>שחקן</th>${mks.map(k=>`<th>${+k.slice(5)}/${k.slice(2,4)}</th>`).join('')}<th>סה"כ</th></tr></thead><tbody>
- ${rows.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td>${mks.map(k=>{const v=months.get(k).get(r.pid);return `<td>${v==null?'<span class="mut">–</span>':snum(v)}</td>`}).join('')}<td>${snum(r.net)}</td></tr>`).join('')}</tbody></table></div></section>`:''}`
+ ${rows.map(r=>`<tr><td><b>${plink(r.pid)}</b></td>${mks.map(k=>{const v=months.get(k).get(r.pid);return `<td>${v==null?'<span class="mut">–</span>':snum(v)}</td>`}).join('')}<td>${snum(r.net)}</td></tr>`).join('')}</tbody></table></div></section>`:''}`
  :`<section><div class="empty">אין ערבים סגורים בתקופה הזו.</div></section>`}`;
 }
 let chartRO=null;
@@ -518,7 +535,7 @@ function paint(svg){
  const x=i=>W-L-(n<=1?0:(i/(n-1))*(W-L-Rm)),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
  const ticks=[];const step=niceStep((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)ticks.push(v);
  let h='';
- for(const v of ticks)h+=`<line x1="${Rm}" x2="${W-L}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<1e-9?'#4a5260':'#161b23'}" stroke-width="1"/><text x="${Rm-6}" y="${y(v)+4}" fill="#8b93a1" font-size="12" text-anchor="end">${esc(Math.round(v).toLocaleString('he-IL'))}</text>`;
+ for(const v of ticks)h+=`<line x1="${Rm}" x2="${W-L}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<1e-9?'#4a5260':'#161b23'}" stroke-width="1"/><text x="${Rm-6}" y="${y(v)+4}" fill="#8b93a1" font-size="12" text-anchor="end">${esc((Math.round(v)||0).toLocaleString('he-IL'))}</text>`;
  const lab=[0,n-1];if(n>2)lab.splice(1,0,Math.floor((n-1)/2));
  for(const i of lab)h+=`<text x="${x(i)}" y="${H-8}" fill="#8b93a1" font-size="12" text-anchor="${i===0?'end':i===n-1?'start':'middle'}">${esc(fdate(CH.dates[i]))}</text>`;
  const ends=[];
@@ -540,13 +557,37 @@ function paint(svg){
 }
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1));const m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
 
+/* player page */
+function vPlayer(){
+ const id=S.pid,p=S.players.get(id);
+ if(!p)return `<div class="band"><h2>השחקן לא נמצא</h2><p style="margin-top:12px"><a class="plink" href="#players">חזרה לרשימת השחקנים</a></p></div>`;
+ const gs=closedGames().filter(g=>g.rows.some(r=>r.pid===id));const chron=[...gs].reverse();
+ const rows=gs.map(g=>{const x=adjNets(g).find(x=>x.pid===id);const r=g.rows.find(r=>r.pid===id);return {g,x,r}});
+ const net=sum(rows.map(o=>o.x.net)),tin=sum(rows.map(o=>o.x.in)),wins=rows.filter(o=>o.x.net>0.004).length;
+ const best=rows.length?Math.max(...rows.map(o=>o.x.net)):0,worst=rows.length?Math.min(...rows.map(o=>o.x.net)):0;
+ let c=0;CH=chron.length>1?{dates:chron.map(g=>g.date),series:[{id,name:p.name,color:pcolor(id),pts:chron.map((g,i)=>[i,c+=nets(g).find(x=>x.pid===id).net])}]}:null;
+ const D=openDebts().list.filter(t=>t.from===id||t.to===id);
+ const owe=sum(D.filter(t=>t.from===id).map(t=>t.a)),due=sum(D.filter(t=>t.to===id).map(t=>t.a));
+ const og=openGame(),inNow=og&&og.rows.find(r=>r.pid===id);
+ return `<div class="band"><p style="margin:0 0 8px"><a class="plink mut" href="#stats">→ רווח והפסד</a></p>
+ <h2>${esc(p.name)} ${rows.length?`${net>=0?'ברווח של':'בהפסד של'} ${esc(fmt(Math.abs(net)))}`:''}</h2>
+ <p class="mut" style="margin:6px 0 0">${rows.length?`${rows.length} ערבים · ${wins} ברווח`:'עוד לא שיחק בערב סגור'}${inNow?` · משחק עכשיו (${esc(fmt(bin(inNow)))} בפנים)`:''}</p>
+ <div class="figs"><div class="fig${net>0?' hl':''}"><small>נטו כולל</small><b>${snum(net)}</b></div><div class="fig"><small>ממוצע לערב</small><b>${rows.length?snum(net/rows.length):'–'}</b></div>
+ <div class="fig"><small>נכנס סה"כ</small><b class="num">${esc(fmt(tin))}</b></div><div class="fig"><small>הערב הכי טוב</small><b>${rows.length?snum(best):'–'}</b></div><div class="fig"><small>הערב הכי גרוע</small><b>${rows.length?snum(worst):'–'}</b></div></div></div>
+ ${D.length?`<section><h3>חובות פתוחים</h3><p class="mut" style="margin:4px 0 8px">${owe?`חייב ${esc(fmt(owe))}`:''}${owe&&due?' · ':''}${due?`מגיע לו ${esc(fmt(due))}`:''}</p>
+ ${D.map(t=>`<div class="tr"><span class="mut" style="font-size:14px">${esc(fdate(t.g.date))}</span><b class="neg">${plink(t.from)}</b><span class="arrow">מעביר ל</span><b class="pos">${plink(t.to)}</b><span class="a num">${esc(fmt(t.a))}</span><button class="pd" data-act="paid" data-g="${esc(t.g.id)}" data-k="${esc(t.k)}" aria-pressed="false">סמן שולם</button></div>`).join('')}</section>`:''}
+ ${CH?`<section><h3>רווח מצטבר</h3><div class="chartbox" style="margin-top:10px"><svg id="chart" role="img" aria-label="גרף רווח מצטבר"></svg><div id="tip" class="tip" hidden></div></div></section>`:''}
+ ${rows.length?`<section><h3 style="margin-bottom:6px">כל הערבים</h3><table class="stack"><thead><tr><th>תאריך</th><th>כניסות</th><th>נכנס</th><th>יצא</th><th>רווח / הפסד</th></tr></thead><tbody>
+ ${rows.map(o=>`<tr><td><button class="plink" style="background:none;border:0;padding:0;min-height:0;font-weight:600" data-act="tgl" data-g="${esc(o.g.id)}">${esc(fdate(o.g.date))}</button></td><td>${(o.r.buys||[]).length}</td><td class="num">${esc(fmt(o.x.in))}</td><td class="num">${esc(fmt(o.x.out))}</td><td>${snum(o.x.net)}</td></tr>`).join('')}</tbody></table></section>`:''}`;
+}
+
 /* players & backup */
 function vPlayers(){
  const cnt=new Map();for(const g of S.games.values())for(const r of g.rows)cnt.set(r.pid,(cnt.get(r.pid)||0)+1);
  const ps=roster();
  return `<section><h2>שחקנים</h2>
  <form class="row" data-act="padd" style="max-width:520px;margin:16px 0"><label>שחקן חדש<input id="pname" placeholder="שם" autocomplete="off"></label><button class="pri">הוסף</button></form>
- ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td>${cnt.get(p.id)?'':`<button data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>`;
+ ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td style="white-space:nowrap"><a class="plink" href="#p-${esc(p.id)}">פרופיל</a> ${cnt.get(p.id)?'':`<button data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>`;
 }
 function backupJson(){return JSON.stringify({app:'poker-manager',v:1,exported:new Date().toISOString(),players:[...S.players.values()],games:[...S.games.values()]},null,1)}
 function csv(){
@@ -588,7 +629,12 @@ const A={
   const g={id:uid(),date:today(),defBuy:buy,ratio:rat>0?rat:0,round:true,exp:[],paid:{},status:'open',created:now,rows:[...S.sel].map(pid=>({pid,buys:[{a:buy,t:now}],out:null}))};
   S.sel.clear();S.ng={date:today(),buy:'',ratio:''};saveGame(g);render(true)},
  buy:b=>{const g=openGame();const r=g.rows[+b.dataset.i];r.buys=[...(r.buys||[]),{a:+g.defBuy||100,t:Date.now()}];saveGame(g);render(true);toast(pname(r.pid)+': כניסה נוספת')},
- custom:b=>{S.custom=+b.dataset.i;render(true);$('#cx')?.focus()},
+ leave:b=>{S.leave=+b.dataset.i;S.custom=null;render(true);$('#lx')?.focus()},
+ lxcancel:()=>{S.leave=null;render(true)},
+ leavex:f=>{const v=$('#lx').value;if(v===''||num(v)<0){toast('הזינו סכום יציאה (אפשר 0)');return}const g=openGame();const r=g.rows[+f.dataset.i];const a=num(v);
+  if(ratio(g)){r.chips=a;r.out=r2(a/ratio(g))}else r.out=a;r.left=Date.now();S.leave=null;saveGame(g);render(true);toast(pname(r.pid)+' עזב עם '+fmt(outOf(g,r)))},
+ unleave:b=>{const g=openGame();const r=g.rows[+b.dataset.i];delete r.left;saveGame(g);render(true)},
+ custom:b=>{S.custom=+b.dataset.i;S.leave=null;render(true);$('#cx')?.focus()},
  cxcancel:()=>{S.custom=null;render(true)},
  buyx:f=>{const a=num($('#cx').value);if(a<=0){toast('הזינו סכום חיובי');return}const g=openGame();const r=g.rows[+f.dataset.i];r.buys=[...(r.buys||[]),{a,t:Date.now()}];S.custom=null;saveGame(g);render(true)},
  log:b=>{const i=+b.dataset.i;S.log=S.log===i?null:i;render(true)},
@@ -646,7 +692,7 @@ app.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.ren){const p=S.players.get(t.dataset.ren);const v=t.value.trim();if(p&&v&&v!==p.name){savePlayer({...p,name:v});toast('השם עודכן')}}
  else if(t.id==='from'||t.id==='to'){S[t.id]=t.value;render(true)}
 });
-function route(){const h=location.hash.slice(1);S.view=['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;if(S.modal&&S.modal.sum&&S.view!=='history')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
+function route(){const h=location.hash.slice(1);S.pid=h.startsWith('p-')?h.slice(2):null;S.view=S.pid?'player':['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.leave=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;if(S.modal&&S.modal.sum&&S.view!=='history'&&S.view!=='player')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
 addEventListener('hashchange',route);
 route();init();
 async function desk(){
