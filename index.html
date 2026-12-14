@@ -78,6 +78,11 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500;color:#c9ced6}
 .pot b{display:block;font-size:clamp(32px,6vw,48px);font-weight:600;line-height:1.05;color:var(--gold)}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .pl{background:rgba(5,7,10,.55);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.askov{position:fixed;inset:0;z-index:70;background:rgba(2,3,5,.7);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}
+.askbox{background:#0f141b;border:1px solid rgba(240,86,106,.35);border-radius:20px;padding:22px;width:min(380px,100%);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.askbox h3{font-size:20px}.askbox p{margin:8px 0 18px;font-size:15px}
+.askbtns{display:flex;gap:10px}.askbtns button{flex:1 1 0;min-height:48px}
+button.dangerfill{background:var(--red);color:#fff;border-color:transparent;font-weight:700}
 .pacts{display:flex;gap:14px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 a.btnlink{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border-radius:12px;background:rgba(229,186,98,.1);border:1px solid rgba(229,186,98,.4);color:var(--gold);font-weight:600;text-decoration:none;white-space:nowrap}
 a.btnlink:hover{background:rgba(229,186,98,.18)}
@@ -354,12 +359,13 @@ function render(force){
  const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers,player:vPlayer}[S.view]||vLive;
  const sg=S.modal&&S.modal.sum&&S.games.get(S.modal.sum);
  const od=app.querySelector('.dlg'),dKey=od&&od.getAttribute('aria-label'),dTop=od?od.scrollTop:0;
- app.innerHTML=(ro()?'<p class="robar">מצב צפייה: הנתונים מתעדכנים בזמן אמת. רק המנהל יכול לערוך.</p>':'')+v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
+ app.innerHTML=(ro()?'<p class="robar">מצב צפייה: הנתונים מתעדכנים בזמן אמת. רק המנהל יכול לערוך.</p>':'')+v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.ask?`<div class="askov"><div class="askbox" role="alertdialog" aria-modal="true" aria-label="${esc(S.ask.title)}"><h3>${esc(S.ask.title)}</h3><p class="mut">${esc(S.ask.text)}</p><div class="askbtns"><button class="dangerfill" data-act="askok">${esc(S.ask.ok)}</button><button data-act="askno">ביטול</button></div></div></div>`:'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
  if(S.view==='live')updSettle();
  if(S.view==='stats'||S.view==='player')drawChart();
- const dl=app.querySelector('.dlg');if(dl&&dl.getAttribute('aria-label')===dKey){dl.scrollTop=dTop;requestAnimationFrame(()=>{dl.scrollTop=dTop})}if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
+ const ab=app.querySelector('.askbox [data-act=askno]');if(ab)ab.focus({preventScroll:true});
+ const dl=app.querySelector('.dlg');if(dl&&dl.getAttribute('aria-label')===dKey){dl.scrollTop=dTop;requestAnimationFrame(()=>{dl.scrollTop=dTop})}if(dl&&!ab&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
 }
-app.addEventListener('focusout',()=>setTimeout(()=>{if(deferred)render()},0));
+app.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(deferred&&!(a&&app.contains(a)&&a.matches('input,select,textarea')))render()},400));
 function modal(title,body){return `<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><h2 style="font-size:24px">${esc(title)}</h2><button class="x" data-act="mclose" aria-label="סגור">×</button></div><div class="db">${body}</div></div></div>`}
 
 /* live view */
@@ -403,7 +409,7 @@ function settleHtml(g){
  <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><fieldset class="expw" style="border:0;padding:0;margin:0;flex:1 1 100%"><legend class="mut" style="padding:0;margin-bottom:4px"><small>מי משתתף בהוצאה</small></legend><div class="chips" style="margin:0">${g.rows.map(r=>`<label class="tg"><input type="checkbox" data-w="${esc(r.pid)}" checked> ${esc(pname(r.pid))}</label>`).join('')}</div></fieldset><button>הוסף</button></form>
  </div>
  <div><h3>מי מעביר למי</h3><div id="trs"></div>
- <div class="acts"><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button>${waLink(g)}<button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
+ <div class="acts"><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button>${waLink(g)}<button data-act="delopen">מחק ערב זה</button></div>
  <div id="copyout"></div>
  </div>
  </section>`;
@@ -444,7 +450,7 @@ function gameDetail(g){
  ${n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `<tr><td><b>${esc(pname(x.pid))}</b></td><td>${(r.buys||[]).length}</td><td class="num">${esc(fmt(x.in))}</td><td class="num">${esc(fmt(x.out))}${R&&!blank(r.chips)?`<br><small class="mut">${fchips(r.chips)} ז'יטונים</small>`:''}</td><td>${snum(x.net)}</td>${hasExp?`<td>${snum(x.adj)}</td>`:''}</tr>`}).join('')}</tbody></table>
  ${hasExp?`<p class="mut"><small>הוצאות: ${(g.exp||[]).map(e=>`${esc(e.d||'הוצאה')} ${esc(fmt(e.a))} (שילם ${esc(pname(e.pid))}, מתחלק בין: ${esc(expFor(g,e))})`).join(' · ')}</small></p>`:''}</div>
  <div><h3 style="margin-bottom:4px">העברות</h3>${t.length?t.map(x=>trHtml(x,g.id)).join(''):'<p class="mut">אין העברות.</p>'}
- <div class="acts">${waLink(g)}<button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${S.confirm==='del'+g.id?'בטוח? לחץ שוב':'מחק'}</button></div><div id="copyout"></div></div></div>`;
+ <div class="acts">${waLink(g)}<button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${'מחק'}</button></div><div id="copyout"></div></div></div>`;
 }
 function openDebts(){
  const list=[];for(const g of closedGames())for(const t of transfers(g))if(!t.paid)list.push({...t,g});
@@ -597,7 +603,7 @@ function vPlayers(){
  const ps=roster();
  return `<section><h2>שחקנים</h2>
  <form class="row" data-act="padd" style="max-width:520px;margin:16px 0"><label>שחקן חדש<input id="pname" placeholder="שם" autocomplete="off"></label><button class="pri">הוסף</button></form>
- ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td><div class="pacts"><a class="btnlink" href="#p-${esc(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>פרופיל</a>${cnt.get(p.id)?'':`<button class="danger" data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</div></td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>`;
+ ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td><div class="pacts"><a class="btnlink" href="#p-${esc(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>פרופיל</a>${cnt.get(p.id)?'':`<button class="danger" data-act="pdel" data-id="${esc(p.id)}">מחק</button>`}</div></td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>`;
 }
 function backupJson(){return JSON.stringify({app:'poker-manager',v:1,exported:new Date().toISOString(),players:[...S.players.values()],games:[...S.games.values()]},null,1)}
 function csv(){
@@ -660,25 +666,28 @@ const A={
   if(Math.abs(diff)>=0.01&&S.confirm!=='close'){S.confirm='close';updSettle();toast('הקופה לא מאוזנת. לחצו שוב כדי לסגור בכל זאת.');return}
   g.rows.forEach(r=>{if(ratio(g)){if(blank(r.chips))r.chips=0;r.out=r2(+r.chips/ratio(g))}else if(blank(r.out))r.out=0});
   g.status='closed';g.closedAt=Date.now();S.confirm=null;saveGame(g);S.modal={sum:g.id};location.hash='history';render(true);toast('הערב נסגר ונשמר')},
- delopen:()=>{const g=openGame();if(!g)return;if(S.confirm!=='delopen'){S.confirm='delopen';render(true);return}S.confirm=null;S.modal=null;delGame(g.id);render(true);toast('הערב נמחק')},
+ delopen:()=>{const g=openGame();if(!g)return;ask('למחוק את הערב הפתוח?','כל הכניסות וסכומי היציאה של הערב הזה יימחקו, ואי אפשר לשחזר.','מחק ערב',()=>{S.modal=null;delGame(g.id);render(true);toast('הערב נמחק')})},
+ askok:()=>{const f=S.ask&&S.ask.fn;S.ask=null;if(f)f();else render(true)},
+ askno:()=>{S.ask=null;render(true)},
  copy:async b=>{const g=S.games.get(b.dataset.g);const txt=summaryText(g);
   try{await navigator.clipboard.writeText(txt);toast('הסיכום הועתק')}catch(e){const o=$('#copyout');if(o){o.innerHTML='<p class="mut">ההעתקה האוטומטית חסומה כאן. סמנו והעתיקו:</p><textarea readonly></textarea>';const ta=o.querySelector('textarea');ta.value=txt;ta.select()}}},
  paid:b=>{const g=S.games.get(b.dataset.g);if(!g)return;g.paid={...(g.paid||{})};const k=b.dataset.k;if(g.paid[k])delete g.paid[k];else g.paid[k]=Date.now();saveGame(g);render(true)},
  tgl:b=>{S.modal={sum:b.dataset.g};S.confirm=null;render(true)},
  mclose:()=>closeModal(),
  reopen:b=>{if(openGame())return;const g=S.games.get(b.dataset.g);g.status='open';g.created=Date.now();saveGame(g);S.modal=null;location.hash='live';render(true)},
- delg:b=>{const id=b.dataset.g;if(S.confirm!=='del'+id){S.confirm='del'+id;render(true);return}S.confirm=null;S.modal=null;delGame(id);render(true);toast('הערב נמחק')},
+ delg:b=>{const id=b.dataset.g,g=S.games.get(id);if(!g)return;ask('למחוק את הערב מ-'+fdate(g.date)+'?','הערב ייעלם מההיסטוריה, מהסטטיסטיקות ומהחובות, ואי אפשר לשחזר.','מחק ערב',()=>{S.modal=null;delGame(id);render(true);toast('הערב נמחק')})},
  per:b=>{S.period=b.dataset.p;render(true)},
  csel:b=>{const id=b.dataset.id;const cur=new Set(CH?CH.series.map(s=>s.id):[]);cur.has(id)?cur.delete(id):cur.add(id);if(!cur.size)return;S.chartSel=[...cur];render(true)},
  padd:()=>{const v=$('#pname').value;if(!v.trim())return;newPlayer(v);render(true);$('#pname')?.focus()},
- pdel:b=>{const id=b.dataset.id;if(S.confirm!=='p'+id){S.confirm='p'+id;render(true);return}S.confirm=null;delPlayer(id);render(true)},
+ pdel:b=>{const id=b.dataset.id;ask('למחוק את '+pname(id)+'?','השחקן יוסר מרשימת השחקנים.','מחק שחקן',()=>{delPlayer(id);render(true);toast('השחקן נמחק')})},
  expjson:()=>offer('poker-backup-'+today()+'.json',backupJson()),
  expcsv:()=>offer('poker-nights-'+today()+'.csv',csv())
 };
+function ask(title,text,ok,fn){S.ask={title,text,ok,fn};render(true)}
 function closeModal(){S.modal=null;S.confirm=null;render(true)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal()});
 function addToGame(pid,a){const g=openGame();if(!g||g.rows.some(r=>r.pid===pid))return;g.rows.push({pid,buys:[{a,t:Date.now()}],out:null});saveGame(g);render(true);toast(pname(pid)+' הצטרף לשולחן עם '+fmt(a))}
-app.addEventListener('click',e=>{if(e.target.matches('.ov')){closeModal();return}const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
+app.addEventListener('click',e=>{if(e.target.matches('.askov')){S.ask=null;render(true);return}if(e.target.matches('.ov')){closeModal();return}const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
  const a=b.dataset.act;
  if(ro()&&!VIEW_OK.includes(a)){roMsg();return}
  if(!['close','delopen','delg','pdel','copy'].includes(a))S.confirm=null;
@@ -702,7 +711,7 @@ app.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.ren){const p=S.players.get(t.dataset.ren);const v=t.value.trim();if(p&&v&&v!==p.name){savePlayer({...p,name:v});toast('השם עודכן')}}
  else if(t.id==='from'||t.id==='to'){S[t.id]=t.value;render(true)}
 });
-function route(){const h=location.hash.slice(1);S.pid=h.startsWith('p-')?h.slice(2):null;S.view=S.pid?'player':['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.leave=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;if(S.modal&&S.modal.sum&&S.view!=='history'&&S.view!=='player')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
+function route(){const h=location.hash.slice(1);S.pid=h.startsWith('p-')?h.slice(2):null;S.view=S.pid?'player':['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.leave=null;S.confirm=null;S.log=null;S.ask=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;if(S.modal&&S.modal.sum&&S.view!=='history'&&S.view!=='player')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
 addEventListener('hashchange',route);
 route();init();
 async function desk(){
