@@ -224,7 +224,7 @@ const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef'
 const pcolor=id=>{const i=[...S.players.values()].sort((a,b)=>(a.created||0)-(b.created||0)).findIndex(p=>p.id===id);return i>=0&&i<8?PAL[i]:'#7d8a84'};
 
 /* Firebase (for the public site). Leave apiKey empty to keep using Claude's db or localStorage. */
-const FB_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FB_CONFIG={apiKey:'AIzaSyAuNmp9X9MSLFH_6OS2dJ_sQMm9GMUqN9M',authDomain:'poker-night-302f5.firebaseapp.com',projectId:'poker-night-302f5',storageBucket:'poker-night-302f5.firebasestorage.app',messagingSenderId:'219977839471',appId:'1:219977839471:web:cecf1d31cc41d06b41ee9a'};
 const FB_VER='10.14.1';
 let fbAuth=null,fbUser=null;
 const VIEW_OK=['log','copy','tgl','mclose','per','csel','expjson','expcsv'];
