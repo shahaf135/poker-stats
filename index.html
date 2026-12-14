@@ -328,19 +328,17 @@ function vLive(){
  const avail=roster().filter(p=>!inGame.has(p.id));
  const def=+g.defBuy||100,R=ratio(g);
  return `<div class="band">
- <div class="thead"><div><h2>ערב פוקר · ${esc(fdate(g.date))}</h2><p class="mut" style="margin:6px 0 0">${n} שחקנים · ${k} כניסות · כניסה בסיסית ${esc(fmt(def))}${R?` = ${fchips(def*R)} ז'יטונים`:''}</p></div>
+ <div class="thead"><div><h2>ערב פוקר · ${esc(fdate(g.date))}</h2><p class="mut" style="margin:6px 0 0">${n} שחקנים · ${k} כניסות</p></div>
  <div class="pot"><small>בקופה</small><b class="num">${esc(fmt(pot(g)))}</b>${R?`<small class="num">${fchips(pot(g)*R)} ז'יטונים</small>`:''}</div></div>
  <div class="players">${g.rows.map((r,i)=>{const b=r.buys||[];return `<div class="pl">
   <div class="top"><span class="nm">${esc(pname(r.pid))}</span><span class="amt num">${esc(fmt(bin(r)))}</span></div>
   <div class="stacks" aria-label="${b.length} כניסות">${b.map(()=>'<i></i>').join('')}</div>
-  ${S.custom===i?`<form class="row" data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="any" min="0" placeholder="סכום" aria-label="סכום כניסה"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
-  `<div class="btns"><button class="chipbtn" data-act="buy" data-i="${i}">+${esc(fmt(def))}</button><button data-act="custom" data-i="${i}">סכום אחר</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
+  ${S.custom===i?`<form class="row" data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="any" min="0" placeholder="סכום" aria-label="סכום כניסה" value="${esc(b.length?b[b.length-1].a:'')}"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
+  `<div class="btns"><button class="chipbtn" data-act="custom" data-i="${i}">+ כניסה נוספת</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
   ${S.log===i&&b.length?`<div class="log">${b.map((x,j)=>`<div class="lg"><span class="mut num">${x.t?hm(x.t):'--:--'}</span><input type="number" inputmode="decimal" min="0" step="any" value="${esc(x.a)}" data-buy="${i}:${j}" aria-label="סכום כניסה ${j+1}"><button class="x" data-act="delbuy" data-i="${i}" data-j="${j}" aria-label="מחק כניסה">×</button></div>`).join('')}</div>`:''}
  </div>`}).join('')}</div>
  <div class="row" style="margin-top:20px">
-  ${avail.length?`<label>הוסף שחקן קיים<select id="addsel"><option value="">בחר…</option>${avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`:''}
-  <form class="row" data-act="addnew" style="flex:2 1 280px"><label style="flex:1 1 160px">שחקן חדש<input id="newname" placeholder="שם" autocomplete="off"></label><button>הוסף לערב</button></form>
-  <form class="row" data-act="setdef" style="flex:1 1 220px"><label style="flex:1 1 100px">כניסה בסיסית<input id="defbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(def)}"></label><button>עדכן</button></form>
+  <form class="row" data-act="addp" style="flex:1 1 100%">${avail.length?`<label>שחקן קיים<select id="addsel"><option value="">בחר…</option>${avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`:''}<label>${avail.length?'או שחקן חדש':'שחקן חדש'}<input id="newname" placeholder="שם" autocomplete="off"></label><label>סכום כניסה (₪)<input id="addamt" type="number" inputmode="decimal" min="0" step="any" placeholder="כמה נכנס"></label><button>הוסף לשולחן</button></form>
  </div>
  <div class="endbar"><button class="pri" data-act="endnight">סיום הערב וסיכום</button><span class="mut">פותח חלון להזנת סכומי היציאה, הוצאות וחישוב ההעברות</span></div>
  </div>`+(S.modal==='settle'?modal('סיום הערב · '+fdate(g.date),settleHtml(g)):'');
@@ -348,8 +346,7 @@ function vLive(){
 function settleHtml(g){
  const R=ratio(g);
  return `<div class="row" style="margin-top:14px">
- <label>ז'יטונים לכל ₪1<input id="ratio" type="number" inputmode="decimal" min="0" step="any" value="${R||''}" placeholder="ריק = הזנה בשקלים"></label>
- <label class="tg"><input type="checkbox" id="round" ${g.round!==false?'checked':''}> עיגול העברות לשקל שלם</label></div>
+ <label>ז'יטונים לכל ₪1<input id="ratio" type="number" inputmode="decimal" min="0" step="any" value="${R||''}" placeholder="ריק = הזנה בשקלים"></label></div>
  <section class="grid2">
  <div><h3>${R?'כמה ז\'יטונים יצא כל שחקן?':'כמה כל שחקן יצא?'}</h3>
  <table class="stack"><thead><tr><th>שחקן</th><th>נכנס</th><th>${R?'ז\'יטונים':'יצא עם (₪)'}</th>${R?'<th>בשקלים</th>':''}<th>רווח / הפסד</th></tr></thead><tbody>
@@ -361,9 +358,8 @@ function settleHtml(g){
  <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><fieldset class="expw" style="border:0;padding:0;margin:0;flex:1 1 100%"><legend class="mut" style="padding:0;margin-bottom:4px"><small>מי משתתף בהוצאה</small></legend><div class="chips" style="margin:0">${g.rows.map(r=>`<label class="tg"><input type="checkbox" data-w="${esc(r.pid)}" checked> ${esc(pname(r.pid))}</label>`).join('')}</div></fieldset><button>הוסף</button></form>
  </div>
  <div><h3>מי מעביר למי</h3><div id="trs"></div>
- <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button></div>
+ <div class="acts"><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
  <div id="copyout"></div>
- <div class="acts"><button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
  </div>
  </section>`;
 }
@@ -386,7 +382,7 @@ function vNew(){
  const buy=S.ng.buy!==''?S.ng.buy:(last?.defBuy||100);
  const rat=S.ng.ratio!==''?S.ng.ratio:(last&&+last.ratio?last.ratio:'');
  return `<div class="band"><h2>ערב חדש</h2><p class="mut" style="margin:8px 0 18px">בחרו מי משחק. לכל שחקן תירשם כניסה ראשונה אוטומטית.</p>
- <div class="row" style="max-width:720px"><label>תאריך<input type="date" id="ngdate" value="${esc(S.ng.date)}"></label><label>כניסה בסיסית (₪)<input id="ngbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(buy)}"></label><label>ז'יטונים לכל ₪1<input id="ngratio" type="number" inputmode="decimal" min="0" step="any" value="${esc(rat)}" placeholder="לא חובה"></label></div>
+ <div class="row" style="max-width:720px"><label>תאריך<input type="date" id="ngdate" value="${esc(S.ng.date)}"></label><label>כניסה ראשונה לכל שחקן (₪)<input id="ngbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(buy)}"></label><label>ז'יטונים לכל ₪1<input id="ngratio" type="number" inputmode="decimal" min="0" step="any" value="${esc(rat)}" placeholder="לא חובה"></label></div>
  <p style="margin:20px 0 0;font-weight:500">מי משחק הערב?</p>
  ${ps.length?`<div class="chips">${ps.map(p=>`<button class="chip" data-act="tog" data-id="${esc(p.id)}" aria-pressed="${S.sel.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>`:'<p class="mut">עוד אין שחקנים. הוסיפו את הראשונים:</p>'}
  <form class="row" data-act="ngadd" style="max-width:520px"><label>שחקן חדש<input id="ngname" placeholder="שם" autocomplete="off"></label><button>הוסף</button></form>
@@ -579,8 +575,9 @@ const A={
  log:b=>{const i=+b.dataset.i;S.log=S.log===i?null:i;render(true)},
  delbuy:b=>{const g=openGame();const r=g.rows[+b.dataset.i];r.buys=(r.buys||[]).filter((_,j)=>j!==+b.dataset.j);if(!r.buys.length)S.log=null;saveGame(g);render(true)},
  rmrow:b=>{const g=openGame();g.rows.splice(+b.dataset.i,1);S.log=null;saveGame(g);render(true)},
- addnew:()=>{const p=newPlayer($('#newname').value);if(!p)return;addToGame(p.id)},
- setdef:()=>{const v=num($('#defbuy').value);if(v<=0){toast('הזינו סכום חיובי');return}const g=openGame();g.defBuy=v;saveGame(g);render(true);toast('הכניסה הבסיסית עודכנה')},
+ addp:()=>{const a=num($('#addamt').value);const sel=$('#addsel')?.value||'';const nm=$('#newname').value.trim();
+  if(!sel&&!nm){toast('בחרו שחקן או הקלידו שם');return}if(!(a>0)){toast('הזינו בכמה השחקן נכנס');return}
+  const pid=sel||newPlayer(nm)?.id;if(pid)addToGame(pid,a)},
  endnight:()=>{S.modal='settle';S.confirm=null;render(true)},
  addexp:()=>{const g=openGame();const a=num($('#expa').value);if(a<=0){toast('הזינו סכום להוצאה');return}const w=[...document.querySelectorAll('.expw input[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);if(!w.length){toast('בחרו לפחות שחקן אחד שמשתתף בהוצאה');return}const x={id:uid(),d:$('#expd').value.trim(),a,pid:$('#expp').value};if(w.length<g.rows.length)x.w=w;g.exp=[...(g.exp||[]),x];saveGame(g);render(true)},
  delexp:b=>{const g=openGame();g.exp=(g.exp||[]).filter((_,j)=>j!==+b.dataset.j);saveGame(g);render(true)},
@@ -605,7 +602,7 @@ const A={
 };
 function closeModal(){S.modal=null;S.confirm=null;render(true)}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal()});
-function addToGame(pid){const g=openGame();if(!g||g.rows.some(r=>r.pid===pid))return;g.rows.push({pid,buys:[{a:+g.defBuy||100,t:Date.now()}],out:null});saveGame(g);render(true);toast(pname(pid)+' הצטרף עם כניסה ראשונה')}
+function addToGame(pid,a){const g=openGame();if(!g||g.rows.some(r=>r.pid===pid))return;g.rows.push({pid,buys:[{a,t:Date.now()}],out:null});saveGame(g);render(true);toast(pname(pid)+' הצטרף לשולחן עם '+fmt(a))}
 app.addEventListener('click',e=>{if(e.target.matches('.ov')){closeModal();return}const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
  const a=b.dataset.act;
  if(ro()&&!VIEW_OK.includes(a)){roMsg();return}
@@ -622,8 +619,7 @@ app.addEventListener('input',e=>{const t=e.target;
 });
 app.addEventListener('change',e=>{const t=e.target;
  if(ro()&&!['from','to'].includes(t.id))return;
- if(t.id==='addsel'&&t.value)addToGame(t.value);
- else if(t.dataset.buy){const g=openGame();if(g)saveGame(g);render(true)}
+ if(t.dataset.buy){const g=openGame();if(g)saveGame(g);render(true)}
  else if(t.id==='ratio'){const g=openGame();if(!g)return;const old=ratio(g),v=num(t.value);g.ratio=v>0?v:0;
   g.rows.forEach(r=>{if(g.ratio&&!old){r.chips=blank(r.out)?null:r2(+r.out*g.ratio)}else if(!g.ratio&&old){r.out=blank(r.chips)?null:r2(+r.chips/old)}else if(g.ratio&&!blank(r.chips))r.out=r2(+r.chips/g.ratio)});saveGame(g);render(true)}
  else if(t.id==='round'){const g=openGame();if(!g)return;g.round=t.checked;saveGame(g);updSettle()}
