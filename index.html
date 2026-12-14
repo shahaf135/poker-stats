@@ -359,7 +359,7 @@ function settleHtml(g){
  ${(g.exp||[]).map((e,j)=>`<div class="lg"><span>${esc(e.d||'הוצאה')}</span><span class="mut">שילם ${esc(pname(e.pid))} · מתחלק בין: ${esc(expFor(g,e))}</span><b class="num">${esc(fmt(e.a))}</b><button class="x" data-act="delexp" data-j="${j}" aria-label="מחק הוצאה">×</button></div>`).join('')}
  <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><fieldset class="expw" style="border:0;padding:0;margin:0;flex:1 1 100%"><legend class="mut" style="padding:0;margin-bottom:4px"><small>מי משתתף בהוצאה</small></legend><div class="chips" style="margin:0">${g.rows.map(r=>`<label class="tg"><input type="checkbox" data-w="${esc(r.pid)}" checked> ${esc(pname(r.pid))}</label>`).join('')}</div></fieldset><button>הוסף</button></form>
  </div>
- <div class="card"><h3>מי מעביר למי</h3><div id="trs"></div>
+ <div><h3>מי מעביר למי</h3><div id="trs"></div>
  <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button></div>
  <div id="copyout"></div>
  <div class="acts"><button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
