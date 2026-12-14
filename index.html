@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול ערבי פוקר</title>
-<meta name="claude:search" content="A home poker night manager in Hebrew. Track each player's buy-ins during the game, enter cash-outs at the end of the night and get the minimal list of money transfers between players, then see profit and loss per player by month, quarter, year or a custom range. Dark look: near-black page with a soft gold glow, glassy dark cards and gold accents, like a poker ledger or settle-up app. Also tracks unpaid transfers, chip values, shared expenses, a cumulative profit line chart, records and backups.">
+<meta name="claude:search" content="A home poker night manager in Hebrew. Track each player's buy-ins during the game, enter cash-outs at the end of the night and get the minimal list of money transfers between players, then see profit and loss per player by month, quarter, year or a custom range. Dark look: near-black page with a soft gold glow, glassy dark cards and gold accents, like a poker ledger or settle-up app. Also tracks unpaid transfers, chip values, shared expenses, a cumulative profit line chart and records.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -530,9 +530,7 @@ function vPlayers(){
  const ps=roster();
  return `<section><h2>שחקנים</h2>
  <form class="row" data-act="padd" style="max-width:520px;margin:16px 0"><label>שחקן חדש<input id="pname" placeholder="שם" autocomplete="off"></label><button class="pri">הוסף</button></form>
- ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td>${cnt.get(p.id)?'':`<button data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>
- <section class="card"><h3>גיבוי ושחזור</h3><p class="mut" style="margin:6px 0 12px">${S.players.size} שחקנים · ${S.games.size} ערבים. קובץ הגיבוי מכיל הכל, ואפשר לשחזר ממנו בכל רגע. השחזור מוסיף ומעדכן, ולא מוחק נתונים קיימים.</p>
- <div class="acts"><button data-act="expjson">הורד גיבוי (JSON)</button><button data-act="expcsv">ייצוא לאקסל (CSV)</button><label class="filebtn">שחזר מגיבוי<input type="file" id="imp" accept=".json,application/json"></label></div><div id="expout"></div></section>`;
+ ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td>${cnt.get(p.id)?'':`<button data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>`;
 }
 function backupJson(){return JSON.stringify({app:'poker-manager',v:1,exported:new Date().toISOString(),players:[...S.players.values()],games:[...S.games.values()]},null,1)}
 function csv(){
