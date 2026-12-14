@@ -57,7 +57,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .band button{background:rgba(255,255,255,.04);color:var(--on);border-color:rgba(255,255,255,.12)}
 .band .pri{background:linear-gradient(180deg,#f0ca78,var(--gold2));color:#1d1400;border-color:transparent}
 .chipbtn{background:radial-gradient(circle at 50% 40%,#f3d08a,var(--gold2))!important;color:#1d1400!important;border:3px dashed rgba(0,0,0,.3)!important;border-radius:999px!important;font-weight:800}
-input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#080b10;color:var(--ink);width:100%}
+input,select{direction:rtl;text-align:right;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#080b10;color:var(--ink);width:100%}
 input:focus,select:focus{border-color:rgba(229,186,98,.6)}
 .band input,.band select{background:#080b10;color:var(--ink);border-color:rgba(255,255,255,.1)}
 label{display:grid;gap:4px;font-size:14px;font-weight:500;color:#c9ced6}
@@ -79,7 +79,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500;color:#c9ced6}
 .pl .btns button{flex:1 1 auto}
 .stacks{display:flex;gap:3px;flex-wrap:wrap;min-height:10px}
 .stacks i{width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px dashed #3a2a00;display:block}
-.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num{direction:rtl;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pos{color:var(--win)}.neg{color:var(--red)}
 .band .pos{color:var(--win)}.band .neg{color:var(--red)}
 table{width:100%;border-collapse:collapse}
@@ -94,6 +94,7 @@ td input{max-width:160px}
 .tr .arrow{color:var(--mut)}
 .tr .a{margin-inline-start:auto;font-weight:700;color:var(--gold)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start}
+.grid2>*{overflow-x:auto}
 .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
 .fig{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
@@ -117,7 +118,7 @@ td input{max-width:160px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 #toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#11161e;color:var(--ink);border:1px solid rgba(229,186,98,.5);padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:60}
 #toast.show{opacity:1}
-textarea{width:100%;min-height:160px;font:inherit;font-size:15px;border-radius:12px;padding:10px;background:#080b10;color:var(--ink);border:1px solid rgba(255,255,255,.1)}
+textarea{direction:rtl;text-align:right;width:100%;min-height:160px;font:inherit;font-size:15px;border-radius:12px;padding:10px;background:#080b10;color:var(--ink);border:1px solid rgba(255,255,255,.1)}
 .ov{position:fixed;inset:0;background:rgba(2,3,5,.75);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:50}
 .dlg{background:#0b0f15;border:1px solid rgba(255,255,255,.1);border-radius:24px;width:min(960px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 40px 100px rgba(0,0,0,.7)}
 .dlg .dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:rgba(11,15,21,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -499,27 +500,27 @@ function paint(svg){
  const n=CH.dates.length;const all=CH.series.flatMap(s=>s.pts.map(p=>p[1]));
  let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi-lo<1){hi+=1;lo-=1}
  const pd=(hi-lo)*0.08;lo-=pd;hi+=pd;
- const x=i=>L+(n<=1?0:(i/(n-1))*(W-L-Rm)),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const x=i=>W-L-(n<=1?0:(i/(n-1))*(W-L-Rm)),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
  const ticks=[];const step=niceStep((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)ticks.push(v);
  let h='';
- for(const v of ticks)h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<1e-9?'#4a5260':'#161b23'}" stroke-width="1"/><text x="${W-Rm+6}" y="${y(v)+4}" fill="#8b93a1" font-size="12">${esc(Math.round(v).toLocaleString('he-IL'))}</text>`;
+ for(const v of ticks)h+=`<line x1="${Rm}" x2="${W-L}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<1e-9?'#4a5260':'#161b23'}" stroke-width="1"/><text x="${Rm-6}" y="${y(v)+4}" fill="#8b93a1" font-size="12" text-anchor="end">${esc(Math.round(v).toLocaleString('he-IL'))}</text>`;
  const lab=[0,n-1];if(n>2)lab.splice(1,0,Math.floor((n-1)/2));
- for(const i of lab)h+=`<text x="${x(i)}" y="${H-8}" fill="#8b93a1" font-size="12" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${esc(fdate(CH.dates[i]))}</text>`;
+ for(const i of lab)h+=`<text x="${x(i)}" y="${H-8}" fill="#8b93a1" font-size="12" text-anchor="${i===0?'end':i===n-1?'start':'middle'}">${esc(fdate(CH.dates[i]))}</text>`;
  const ends=[];
  for(const s of CH.series){if(!s.pts.length)continue;
   h+=`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
   const p=s.pts[s.pts.length-1];ends.push({y:y(p[1]),x:x(p[0]),s});
   h+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${s.color}" stroke="#05070a" stroke-width="2"/>`;}
  if(CH.series.length<=4){ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
-  for(const e of ends)h+=`<text x="${W-Rm+6}" y="${e.y+4}" fill="#f4f1eb" font-size="12" font-weight="500">${esc(e.s.name.slice(0,10))}</text>`;}
+  for(const e of ends)h+=`<text x="${Rm-6}" y="${e.y+4}" fill="#f4f1eb" font-size="12" font-weight="500" text-anchor="end">${esc(e.s.name.slice(0,10))}</text>`;}
  h+=`<line id="xh" y1="${T}" y2="${H-B}" stroke="#8b93a1" stroke-width="1" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="hit"/>`;
  svg.innerHTML=h;
  const tip=$('#tip'),xh=svg.querySelector('#xh');
- const move=e=>{const r=svg.getBoundingClientRect();const px=e.clientX-r.left;let i=n<=1?0:Math.round((px-L)/((W-L-Rm)/(n-1)));i=Math.max(0,Math.min(n-1,i));
+ const move=e=>{const r=svg.getBoundingClientRect();const px=e.clientX-r.left;let i=n<=1?0:Math.round((W-L-px)/((W-L-Rm)/(n-1)));i=Math.max(0,Math.min(n-1,i));
   xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('visibility','visible');
   const vals=CH.series.map(s=>{const p=[...s.pts].reverse().find(p=>p[0]<=i);return{s,v:p?p[1]:null}}).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
   tip.innerHTML=`<b>${esc(fdate(CH.dates[i]))}</b>`+vals.map(o=>`<div><i style="background:${o.s.color}"></i>${esc(o.s.name)} ${snum(o.v)}</div>`).join('');
-  tip.hidden=false;const tx=x(i);tip.style.left=Math.min(Math.max(0,tx+12),W-tip.offsetWidth)+'px';if(tx+12+tip.offsetWidth>W)tip.style.left=Math.max(0,tx-12-tip.offsetWidth)+'px'};
+  tip.hidden=false;const tx=x(i);tip.style.left=Math.max(0,tx-12-tip.offsetWidth)+'px';if(tx-12-tip.offsetWidth<0)tip.style.left=Math.min(W-tip.offsetWidth,tx+12)+'px'};
  svg.onpointermove=move;svg.onpointerdown=move;svg.onpointerleave=()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')};
 }
 function niceStep(r){const p=10**Math.floor(Math.log10(r||1));const m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
