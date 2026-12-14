@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#050807">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול ערבי פוקר</title>
+<meta name="claude:search" content="A home poker night manager in Hebrew. Track each player's buy-ins during the game, enter cash-outs at the end of the night and get the minimal list of money transfers between players, then see profit and loss per player by month, quarter, year or a custom range. Dark look: near-black page, deep green felt table with chip-style buttons, like a poker ledger or settle-up app. Also tracks unpaid transfers, chip values, shared expenses, a cumulative profit line chart, records and backups.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--bg:#07090a;--ink:#ece8df;--mut:#8f9a94;
+--line:#1e2724;--card:#0f1413;
+--felt:#0a2419;--felt2:#050807;--on:#ece8df;
+--red:#e03a4f;--win:#3fcf8e;--gold:#d9a93f}
+body{background-image:radial-gradient(ellipse at top,#0d1a15 0,transparent 60%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h2{font-size:clamp(24px,4vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--felt2);color:var(--on);border-bottom:1px solid #16201c}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:12px}
+header h1{font-size:22px;font-weight:800;display:flex;align-items:center;gap:10px}
+header h1 svg{width:28px;height:28px}
+.instbtn{background:var(--gold);color:#1d1400;border:0;font-weight:700;min-height:40px;border-radius:999px;padding:6px 16px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto}
+nav a{color:var(--on);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:500;opacity:.8;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:rgba(255,255,255,.14);opacity:1}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{padding-block:0 60px}
+.band{background:radial-gradient(ellipse 80% 120% at 50% 0,#0f3324 0,#0a2419 55%,#061610 100%);border-bottom:1px solid #1d3b2e;color:var(--on);margin-inline:calc(50% - 50vw);padding:28px max(16px,calc(50vw - 604px)) 32px}
+.band .mut{color:#9fb5a9}
+section{margin-top:28px}
+.mut{color:var(--mut)}
+small{font-size:13px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;font-weight:500;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--red);color:#fff;border-color:transparent;font-weight:700}
+.band button{background:rgba(255,255,255,.1);color:var(--on);border-color:rgba(255,255,255,.22)}
+.band .pri{background:var(--red);border-color:transparent}
+.chipbtn{background:var(--gold)!important;color:#1d1400!important;border:3px dashed rgba(0,0,0,.35)!important;border-radius:999px!important;font-weight:800}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.band input,.band select{background:#050c09;color:var(--ink);border-color:#24493a}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>*{flex:1 1 160px}
+.row>button{flex:0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{border-radius:999px}
+.chip[aria-pressed=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:700}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:20px}
+.pot{text-align:center;background:rgba(0,0,0,.45);border:1px solid rgba(217,169,63,.35);border-radius:20px;padding:10px 22px}
+.pot b{display:block;font-size:clamp(32px,6vw,48px);font-weight:800;line-height:1.05;color:var(--gold)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.pl{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px;display:grid;gap:10px}
+.pl .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pl .nm{font-size:19px;font-weight:700}
+.pl .amt{font-size:26px;font-weight:800}
+.pl .btns{display:flex;gap:8px;flex-wrap:wrap}
+.pl .btns button{flex:1 1 auto}
+.stacks{display:flex;gap:3px;flex-wrap:wrap;min-height:10px}
+.stacks i{width:14px;height:14px;border-radius:50%;background:var(--gold);border:2px dashed #3a2a00;display:block}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.pos{color:var(--win)}.neg{color:var(--red)}
+.band .pos{color:#5fe0a5}.band .neg{color:#ff8595}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td input{max-width:160px}
+.status{padding:12px 16px;border-radius:12px;margin:14px 0;font-weight:500}
+.status.ok{background:#0c2a1d;color:var(--win)}
+.status.bad{background:#2e0d13;color:var(--red)}
+.tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px}
+.tr .arrow{color:var(--mut)}
+.tr .a{margin-inline-start:auto;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.fig{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:14px 16px}
+.fig b{display:block;font-size:clamp(24px,4vw,34px);font-weight:800;line-height:1.1}
+.fig.hl b{color:var(--gold)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(70px,130px) minmax(0,1fr) auto;gap:10px;align-items:center}
+.bar .tk{height:22px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .tk span{display:block;height:100%;border-radius:6px}
+.game{border-bottom:1px solid var(--line)}
+.game>button{width:100%;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:none;border:0;border-radius:0;padding:14px 4px;text-align:start}
+.game>button b{font-size:18px}
+.game .det{padding:0 4px 18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a1d00;border-color:var(--gold);font-weight:700}
+.empty{padding:28px;text-align:center;border:2px dashed var(--line);border-radius:18px;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#toast{position:fixed;bottom:20px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#16201c;color:var(--ink);border:1px solid var(--gold);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+textarea{width:100%;min-height:160px;font:inherit;font-size:15px;border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:#0b100e;border:1px solid #24493a;border-radius:22px;width:min(960px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.dlg .dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:radial-gradient(ellipse 80% 160% at 50% 0,#0f3324 0,#0a2419 70%);border-bottom:1px solid #1d3b2e}
+.dlg .db{padding:4px 20px 24px}
+.dlg .db section{margin-top:16px}
+.x{min-width:44px;padding:0;font-size:22px;line-height:1}
+.endbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1)}
+.endbar .pri{font-size:18px;padding-inline:28px}
+.log{display:grid;gap:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+.lg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0}
+.lg input{width:110px;flex:0 0 110px}
+.lg b{margin-inline-start:auto}
+.tg{display:flex;align-items:center;gap:10px;font-size:15px;flex:0 1 auto!important}
+.tg input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.pd{min-height:36px;padding:4px 12px;font-size:14px;border-radius:999px}
+.pd[aria-pressed=true]{background:#0c2a1d;color:var(--win);border-color:#1d5a3f}
+.tr.paid b,.tr.paid .a{opacity:.5;text-decoration:line-through}
+.bal{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:8px 14px}
+.lgd{display:inline-flex;align-items:center;gap:8px}
+.lgd i{width:12px;height:12px;border-radius:50%;border:2px solid;display:block}
+.chartbox{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;direction:ltr}
+#chart{width:100%;display:block;touch-action:pan-y}
+.tip{position:absolute;top:12px;background:#050807;border:1px solid #24493a;border-radius:10px;padding:8px 12px;font-size:13px;direction:rtl;pointer-events:none;min-width:140px;z-index:2}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.tip div{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.recs .card{display:grid;gap:2px}
+.recs .card b{font-size:20px}
+.filebtn{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-size:16px}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:640px){
+nav{position:fixed;bottom:0;inset-inline:0;z-index:40;margin:0;gap:0;background:#050807;border-top:1px solid #1d3b2e;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{justify-content:center;border-radius:12px;font-size:14px;padding:10px 4px;text-align:center}
+main{padding-bottom:110px}
+header .wrap{padding-block:10px}
+#toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+.pl .btns button{min-height:52px}
+.chipbtn{font-size:18px}
+.band{padding-top:20px}
+.instbtn{margin-inline-start:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f2c14e"/><circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 4"/><circle cx="16" cy="16" r="8" fill="#c8102e"/></svg>ערב פוקר</h1>
+<nav id="nav">
+<a href="#live">הערב</a><a href="#history">היסטוריה</a><a href="#stats">רווח והפסד</a><a href="#players">שחקנים</a>
+</nav><button id="inst" hidden class="instbtn"></button></div></header>
+<main id="app" class="wrap"><p class="mut" style="padding:40px 0">טוען…</p></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const r2=n=>Math.round(n*100)/100;
+const fmt=n=>r2(n).toLocaleString('he-IL',{maximumFractionDigits:2})+' ₪';
+const fchips=n=>Math.round(n).toLocaleString('he-IL');
+const sfmt=n=>(n>0.004?'+':n<-0.004?'-':'')+fmt(Math.abs(n));
+const cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
+const snum=n=>`<span class="num ${cls(n)}">${esc(sfmt(n))}</span>`;
+const fdate=s=>{const [y,m,d]=String(s).split('-');return `${+d}.${+m}.${y}`};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const blank=v=>v==null||v==='';
+
+const S={players:new Map(),games:new Map(),mode:'loading',slow:false,view:'live',
+ period:'month',from:'',to:'',sel:new Set(),ng:{date:today(),buy:'',ratio:''},custom:null,log:null,confirm:null,modal:null,chartSel:null};
+
+/* model */
+const bin=r=>sum((r.buys||[]).map(b=>+b.a||0));
+const pot=g=>sum(g.rows.map(bin));
+const ratio=g=>+g.ratio>0?+g.ratio:0;
+const pname=id=>S.players.get(id)?.name||'שחקן שנמחק';
+const outOf=(g,r)=>ratio(g)?(blank(r.chips)?null:+r.chips/ratio(g)):(blank(r.out)?null:+r.out);
+const nets=g=>g.rows.map(r=>{const i=bin(r),o=outOf(g,r)??0;return{pid:r.pid,in:i,out:o,net:o-i}});
+const expTotal=g=>sum((g.exp||[]).map(e=>+e.a||0));
+function adjNets(g){
+ const n=nets(g),cnt=n.length||1,share=expTotal(g)/cnt;
+ return n.map(x=>({...x,exp:sum((g.exp||[]).filter(e=>e.pid===x.pid).map(e=>+e.a||0))-share,adj:x.net+sum((g.exp||[]).filter(e=>e.pid===x.pid).map(e=>+e.a||0))-share}));
+}
+function settleList(list){
+ const c=[],d=[];
+ for(const x of list){const v=Math.round(x.v*100);if(v>0)c.push({pid:x.pid,v});else if(v<0)d.push({pid:x.pid,v:-v})}
+ c.sort((a,b)=>b.v-a.v);d.sort((a,b)=>b.v-a.v);
+ const t=[];let i=0,j=0;
+ while(i<d.length&&j<c.length){const a=Math.min(d[i].v,c[j].v);t.push({from:d[i].pid,to:c[j].pid,a:a/100});d[i].v-=a;c[j].v-=a;if(!d[i].v)i++;if(!c[j].v)j++}
+ return t;
+}
+function transfers(g){
+ let l=adjNets(g).map(x=>({pid:x.pid,v:x.adj}));
+ if(g.round!==false&&l.length){
+  const tot=Math.round(sum(l.map(x=>x.v)));
+  l=l.map(x=>({pid:x.pid,v:Math.round(x.v),raw:x.v}));
+  const drift=sum(l.map(x=>x.v))-tot;
+  if(drift){const big=[...l].sort((a,b)=>Math.abs(b.raw)-Math.abs(a.raw))[0];big.v-=drift}
+ }
+ return settleList(l).map(t=>({...t,k:t.from+'>'+t.to,paid:!!(g.paid||{})[t.from+'>'+t.to]}));
+}
+const openGame=()=>[...S.games.values()].filter(g=>g.status==='open').sort((a,b)=>(b.created||0)-(a.created||0))[0];
+const closedGames=()=>[...S.games.values()].filter(g=>g.status==='closed').sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
+const roster=()=>[...S.players.values()].sort((a,b)=>a.name.localeCompare(b.name,'he'));
+const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+const pcolor=id=>{const i=[...S.players.values()].sort((a,b)=>(a.created||0)-(b.created||0)).findIndex(p=>p.id===id);return i>=0&&i<8?PAL[i]:'#7d8a84'};
+
+/* storage */
+let db=null;const LS='poker-manager-v1';const pend={},busy={};let dirty=null,gt=null;
+function persist(path,obj){
+ if(S.mode==='local'){saveLocal();return}
+ pend[path]={obj};flush(path);
+}
+async function flush(path){
+ if(busy[path])return;busy[path]=1;
+ while(pend[path]){const {obj}=pend[path];delete pend[path];
+  try{const ref=db.doc(path);obj===null?await ref.delete():await ref.set(JSON.parse(JSON.stringify(obj)))}
+  catch(e){toast('השמירה נכשלה: '+(e?.message||e))}}
+ busy[path]=0;
+}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({players:[...S.players.values()],games:[...S.games.values()]}))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');(o.players||[]).forEach(p=>S.players.set(p.id,p));(o.games||[]).forEach(g=>S.games.set(g.id,g))}catch(e){}}
+const savePlayer=p=>{S.players.set(p.id,p);persist('players/'+p.id,p)};
+const delPlayer=id=>{S.players.delete(id);persist('players/'+id,null)};
+const saveGame=g=>{if(dirty===g.id){clearTimeout(gt);dirty=null}g.upd=Date.now();S.games.set(g.id,g);persist('games/'+g.id,g)};
+const delGame=id=>{if(dirty===id){clearTimeout(gt);dirty=null}S.games.delete(id);persist('games/'+id,null)};
+const saveGameSoon=g=>{S.games.set(g.id,g);dirty=g.id;clearTimeout(gt);gt=setTimeout(()=>saveGame(g),600)};
+function applySnap(key,snap){
+ const pre=key+'/',old=S[key],next=new Map();
+ for(const d of snap.docs){try{next.set(d.id,{...JSON.parse(JSON.stringify(d.data())),id:d.id})}catch(e){}}
+ const keep=id=>{if(old.has(id))next.set(id,old.get(id));else next.delete(id)};
+ for(const p of new Set([...Object.keys(pend),...Object.keys(busy).filter(k=>busy[k])]))if(p.startsWith(pre))keep(p.slice(pre.length));
+ if(key==='games'&&dirty)keep(dirty);
+ S[key]=next;
+}
+function goLocal(){S.mode='local';S.players.clear();S.games.clear();loadLocal();render(true)}
+async function init(){
+ const timer=setTimeout(()=>{if(S.mode==='loading'){S.slow=true;render(true)}},10000);
+ let api=null;
+ try{api=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){api=null}
+ if(S.mode!=='loading')return;
+ if(!api){clearTimeout(timer);goLocal();return}
+ db=api;const seen={};
+ const sub=key=>{try{db.collection(key).onSnapshot(s=>{if(S.mode==='local')return;applySnap(key,s);if(!seen[key]){seen[key]=1;if(seen.players&&seen.games){clearTimeout(timer);S.mode='db';render(true);return}}if(S.mode==='db')render()},e=>{toast('שגיאה בטעינה: '+(e?.message||e))})}catch(e){toast('שגיאה בטעינה')}};
+ sub('players');sub('games');
+}
+
+/* ui helpers */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+let deferred=false;
+function render(force){
+ const a=document.activeElement;
+ if(!force&&a&&app.contains(a)&&a.matches('input,select,textarea')){deferred=true;return}
+ deferred=false;
+ for(const l of document.querySelectorAll('#nav a')){if(l.getAttribute('href')==='#'+S.view)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}
+ if(S.mode==='loading'){app.innerHTML=`<div style="padding:40px 0"><p class="mut">טוען את הנתונים…</p>${S.slow?`<p>הטעינה לוקחת זמן. אפשר להמשיך לחכות, או לעבוד עם נתונים שנשמרים רק בדפדפן הזה.</p><button data-act="local">עבוד במצב מקומי</button>`:''}</div>`;return}
+ const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers}[S.view]||vLive;
+ const sg=S.modal&&S.modal.sum&&S.games.get(S.modal.sum);
+ app.innerHTML=v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
+ if(S.view==='live')updSettle();
+ if(S.view==='stats')drawChart();
+ const dl=app.querySelector('.dlg');if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
+}
+app.addEventListener('focusout',()=>setTimeout(()=>{if(deferred)render()},0));
+function modal(title,body){return `<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><h2 style="font-size:24px">${esc(title)}</h2><button class="x" data-act="mclose" aria-label="סגור">×</button></div><div class="db">${body}</div></div></div>`}
+
+/* live view */
+function vLive(){
+ const g=openGame();
+ if(!g)return vNew();
+ const n=g.rows.length,k=sum(g.rows.map(r=>(r.buys||[]).length));
+ const inGame=new Set(g.rows.map(r=>r.pid));
+ const avail=roster().filter(p=>!inGame.has(p.id));
+ const def=+g.defBuy||100,R=ratio(g);
+ return `<div class="band">
+ <div class="thead"><div><h2>ערב פוקר · ${esc(fdate(g.date))}</h2><p class="mut" style="margin:6px 0 0">${n} שחקנים · ${k} כניסות · כניסה בסיסית ${esc(fmt(def))}${R?` = ${fchips(def*R)} ז'יטונים`:''}</p></div>
+ <div class="pot"><small>בקופה</small><b class="num">${esc(fmt(pot(g)))}</b>${R?`<small class="num">${fchips(pot(g)*R)} ז'יטונים</small>`:''}</div></div>
+ <div class="players">${g.rows.map((r,i)=>{const b=r.buys||[];return `<div class="pl">
+  <div class="top"><span class="nm">${esc(pname(r.pid))}</span><span class="amt num">${esc(fmt(bin(r)))}</span></div>
+  <div class="stacks" aria-label="${b.length} כניסות">${b.map(()=>'<i></i>').join('')}</div>
+  ${S.custom===i?`<form class="row" data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="any" min="0" placeholder="סכום" aria-label="סכום כניסה"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
+  `<div class="btns"><button class="chipbtn" data-act="buy" data-i="${i}">+${esc(fmt(def))}</button><button data-act="custom" data-i="${i}">סכום אחר</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
+  ${S.log===i&&b.length?`<div class="log">${b.map((x,j)=>`<div class="lg"><span class="mut num">${x.t?hm(x.t):'--:--'}</span><input type="number" inputmode="decimal" min="0" step="any" value="${esc(x.a)}" data-buy="${i}:${j}" aria-label="סכום כניסה ${j+1}"><button class="x" data-act="delbuy" data-i="${i}" data-j="${j}" aria-label="מחק כניסה">×</button></div>`).join('')}</div>`:''}
+ </div>`}).join('')}</div>
+ <div class="row" style="margin-top:20px">
+  ${avail.length?`<label>הוסף שחקן קיים<select id="addsel"><option value="">בחר…</option>${avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`:''}
+  <form class="row" data-act="addnew" style="flex:2 1 280px"><label style="flex:1 1 160px">שחקן חדש<input id="newname" placeholder="שם" autocomplete="off"></label><button>הוסף לערב</button></form>
+  <form class="row" data-act="setdef" style="flex:1 1 220px"><label style="flex:1 1 100px">כניסה בסיסית<input id="defbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(def)}"></label><button>עדכן</button></form>
+ </div>
+ <div class="endbar"><button class="pri" data-act="endnight">סיום הערב וסיכום</button><span class="mut">פותח חלון להזנת סכומי היציאה, הוצאות וחישוב ההעברות</span></div>
+ </div>`+(S.modal==='settle'?modal('סיום הערב · '+fdate(g.date),settleHtml(g)):'');
+}
+function settleHtml(g){
+ const R=ratio(g);
+ return `<div class="row" style="margin-top:14px">
+ <label>ז'יטונים לכל ₪1<input id="ratio" type="number" inputmode="decimal" min="0" step="any" value="${R||''}" placeholder="ריק = הזנה בשקלים"></label>
+ <label class="tg"><input type="checkbox" id="round" ${g.round!==false?'checked':''}> עיגול העברות לשקל שלם</label></div>
+ <section class="grid2">
+ <div><h3>${R?'כמה ז\'יטונים יצא כל שחקן?':'כמה כל שחקן יצא?'}</h3>
+ <table class="stack"><thead><tr><th>שחקן</th><th>נכנס</th><th>${R?'ז\'יטונים':'יצא עם (₪)'}</th>${R?'<th>בשקלים</th>':''}<th>רווח / הפסד</th></tr></thead><tbody>
+ ${g.rows.map((r,i)=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td class="num">${esc(fmt(bin(r)))}</td><td><input type="number" inputmode="decimal" min="0" step="any" data-out="${i}" value="${esc(R?(r.chips??''):(r.out??''))}" aria-label="יצא עם – ${esc(pname(r.pid))}"></td>${R?`<td class="num" id="sh${i}"></td>`:''}<td id="net${i}"></td></tr>`).join('')}
+ </tbody></table>
+ <div id="bal"></div>
+ <h3 style="margin-top:22px">הוצאות משותפות</h3><p class="mut" style="margin:4px 0 8px"><small>מתחלקות שווה בין כל השחקנים ונכנסות לחישוב ההעברות.</small></p>
+ ${(g.exp||[]).map((e,j)=>`<div class="lg"><span>${esc(e.d||'הוצאה')}</span><span class="mut">שילם ${esc(pname(e.pid))}</span><b class="num">${esc(fmt(e.a))}</b><button class="x" data-act="delexp" data-j="${j}" aria-label="מחק הוצאה">×</button></div>`).join('')}
+ <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><button>הוסף</button></form>
+ </div>
+ <div class="card"><h3>מי מעביר למי</h3><div id="trs"></div>
+ <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button></div>
+ <div id="copyout"></div>
+ <div class="acts"><button data-act="delopen">${S.confirm==='delopen'?'בטוח? לחץ שוב למחיקת הערב':'מחק ערב זה'}</button></div>
+ </div>
+ </section>`;
+}
+function updSettle(){
+ const g=openGame();if(!g||!$('#trs'))return;
+ const R=ratio(g);
+ const n=adjNets(g);n.forEach((x,i)=>{const c=$('#net'+i);if(c)c.innerHTML=snum(x.net)+(Math.abs(x.exp)>0.004?`<br><small class="mut">כולל הוצאות: ${snum(x.adj)}</small>`:'');const s=$('#sh'+i);if(s)s.textContent=fmt(x.out)});
+ const diff=r2(sum(n.map(x=>x.out))-pot(g));
+ const miss=g.rows.filter(r=>outOf(g,r)==null).length;
+ $('#bal').innerHTML=miss?`<div class="status bad">חסרים סכומי יציאה (${miss} שחקנים). שדה ריק נחשב 0.</div>`:
+  Math.abs(diff)<0.01?`<div class="status ok">מאוזן: סך היציאות שווה לקופה (${esc(fmt(pot(g)))}${R?`, ${fchips(pot(g)*R)} ז'יטונים`:''}).</div>`:
+  `<div class="status bad">לא מאוזן: היציאות ${diff>0?'גבוהות':'נמוכות'} מהקופה ב-${esc(fmt(Math.abs(diff)))}${R?` (${fchips(Math.abs(diff)*R)} ז'יטונים)`:''}. בדקו את הספירה.</div>`;
+ const t=transfers(g);
+ $('#trs').innerHTML=t.length?t.map(x=>trHtml(x)).join(''):`<p class="mut">ההעברות יופיעו כאן כשתזינו סכומי יציאה.</p>`;
+ const cb=$('#closebtn');if(cb)cb.textContent=S.confirm==='close'?'לסגור למרות ההפרש?':'סגור ערב ושמור';
+}
+const trHtml=(x,gid)=>`<div class="tr${x.paid?' paid':''}"><b class="neg">${esc(pname(x.from))}</b><span class="arrow">מעביר ל</span><b class="pos">${esc(pname(x.to))}</b><span class="a num">${esc(fmt(x.a))}</span>${gid?`<button class="pd" data-act="paid" data-g="${esc(gid)}" data-k="${esc(x.k)}" aria-pressed="${x.paid}">${x.paid?'שולם ✓':'סמן שולם'}</button>`:''}</div>`;
+function vNew(){
+ const ps=roster();const last=closedGames()[0];
+ const buy=S.ng.buy!==''?S.ng.buy:(last?.defBuy||100);
+ const rat=S.ng.ratio!==''?S.ng.ratio:(last&&+last.ratio?last.ratio:'');
+ return `<div class="band"><h2>ערב חדש</h2><p class="mut" style="margin:8px 0 18px">בחרו מי משחק. לכל שחקן תירשם כניסה ראשונה אוטומטית.</p>
+ <div class="row" style="max-width:720px"><label>תאריך<input type="date" id="ngdate" value="${esc(S.ng.date)}"></label><label>כניסה בסיסית (₪)<input id="ngbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(buy)}"></label><label>ז'יטונים לכל ₪1<input id="ngratio" type="number" inputmode="decimal" min="0" step="any" value="${esc(rat)}" placeholder="לא חובה"></label></div>
+ <p style="margin:20px 0 0;font-weight:500">מי משחק הערב?</p>
+ ${ps.length?`<div class="chips">${ps.map(p=>`<button class="chip" data-act="tog" data-id="${esc(p.id)}" aria-pressed="${S.sel.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>`:'<p class="mut">עוד אין שחקנים. הוסיפו את הראשונים:</p>'}
+ <form class="row" data-act="ngadd" style="max-width:520px"><label>שחקן חדש<input id="ngname" placeholder="שם" autocomplete="off"></label><button>הוסף</button></form>
+ <div class="acts"><button class="pri" data-act="start" ${S.sel.size<2?'disabled':''}>התחל ערב${S.sel.size?` (${S.sel.size} שחקנים)`:''}</button></div>
+ </div>`;
+}
+
+/* history & debts */
+function sumHtml(g){const n=nets(g);const w=[...n].sort((a,b)=>b.net-a.net)[0];
+ return `<div class="figs" style="margin-top:8px"><div class="fig"><small>קופה</small><b class="num">${esc(fmt(pot(g)))}</b></div><div class="fig"><small>שחקנים</small><b>${g.rows.length}</b></div>${expTotal(g)?`<div class="fig"><small>הוצאות משותפות</small><b class="num">${esc(fmt(expTotal(g)))}</b></div>`:''}${w&&w.net>0?`<div class="fig hl"><small>המנצח של הערב</small><b>${esc(pname(w.pid))}</b></div>`:''}</div><section>${gameDetail(g)}</section>`}
+function gameDetail(g){
+ const n=adjNets(g).sort((a,b)=>b.net-a.net),t=transfers(g),R=ratio(g),hasExp=(g.exp||[]).length>0;
+ return `<div class="grid2"><div><table class="stack"><thead><tr><th>שחקן</th><th>כניסות</th><th>נכנס</th><th>יצא</th><th>רווח / הפסד</th>${hasExp?'<th>כולל הוצאות</th>':''}</tr></thead><tbody>
+ ${n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `<tr><td><b>${esc(pname(x.pid))}</b></td><td>${(r.buys||[]).length}</td><td class="num">${esc(fmt(x.in))}</td><td class="num">${esc(fmt(x.out))}${R&&!blank(r.chips)?`<br><small class="mut">${fchips(r.chips)} ז'יטונים</small>`:''}</td><td>${snum(x.net)}</td>${hasExp?`<td>${snum(x.adj)}</td>`:''}</tr>`}).join('')}</tbody></table>
+ ${hasExp?`<p class="mut"><small>הוצאות: ${(g.exp||[]).map(e=>`${esc(e.d||'הוצאה')} ${esc(fmt(e.a))} (שילם ${esc(pname(e.pid))})`).join(' · ')}</small></p>`:''}</div>
+ <div><h3 style="margin-bottom:4px">העברות</h3>${t.length?t.map(x=>trHtml(x,g.id)).join(''):'<p class="mut">אין העברות.</p>'}
+ <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${S.confirm==='del'+g.id?'בטוח? לחץ שוב':'מחק'}</button></div><div id="copyout"></div></div></div>`;
+}
+function openDebts(){
+ const list=[];for(const g of closedGames())for(const t of transfers(g))if(!t.paid)list.push({...t,g});
+ const bal=new Map();for(const t of list){bal.set(t.from,(bal.get(t.from)||0)-t.a);bal.set(t.to,(bal.get(t.to)||0)+t.a)}
+ return {list,bal:[...bal].map(([pid,v])=>({pid,v})).filter(x=>Math.abs(x.v)>0.004).sort((a,b)=>b.v-a.v)};
+}
+function vHistory(){
+ const gs=closedGames(),og=openGame(),D=openDebts();
+ return `${D.list.length?`<div class="band"><h2>${D.list.length} העברות עוד לא שולמו</h2>
+ <p class="mut" style="margin:6px 0 14px">יתרה פתוחה לכל שחקן, מכל הערבים יחד:</p>
+ <div class="chips">${D.bal.map(x=>`<span class="bal"><b>${esc(pname(x.pid))}</b> ${snum(x.v)}</span>`).join('')}</div>
+ <div style="margin-top:12px">${D.list.map(t=>`<div class="tr${''}"><span class="mut" style="font-size:14px">${esc(fdate(t.g.date))}</span><b class="neg">${esc(pname(t.from))}</b><span class="arrow">מעביר ל</span><b class="pos">${esc(pname(t.to))}</b><span class="a num">${esc(fmt(t.a))}</span><button class="pd" data-act="paid" data-g="${esc(t.g.id)}" data-k="${esc(t.k)}" aria-pressed="false">סמן שולם</button></div>`).join('')}</div></div>`:''}
+ <section><h2>היסטוריית ערבים</h2>
+ ${og?`<p><a href="#live">יש ערב פתוח מ-${esc(fdate(og.date))} ←</a></p>`:''}
+ ${gs.length?gs.map(g=>{const n=nets(g).sort((a,b)=>b.net-a.net);const w=n[0];const t=transfers(g);const up=t.filter(x=>!x.paid).length;return `<div class="game"><button data-act="tgl" data-g="${esc(g.id)}">
+  <b>${esc(fdate(g.date))}</b><span class="mut">${g.rows.length} שחקנים · קופה ${esc(fmt(pot(g)))}</span>${w&&w.net>0?`<span>מוביל: <b>${esc(pname(w.pid))}</b> ${snum(w.net)}</span>`:''}<span class="mut" style="margin-inline-start:auto;font-size:14px">${t.length?(up?`${up} לא שולמו`:'הכל שולם ✓'):''} · הצג סיכום ←</span></button></div>`}).join(''):'<div class="empty">עוד אין ערבים סגורים. ערב שנסגר יופיע כאן.</div>'}</section>`;
+}
+
+/* stats */
+function range(){
+ const t=new Date(),y=t.getFullYear(),m=t.getMonth();
+ switch(S.period){
+  case 'month':return [ds(new Date(y,m,1)),today()];
+  case 'q':return [ds(new Date(y,m-2,1)),today()];
+  case 'year':return [ds(new Date(y,0,1)),today()];
+  case 'custom':return [S.from||'0000-00-00',S.to||'9999-99-99'];
+  default:return ['0000-00-00','9999-99-99'];
+ }
+}
+let CH=null;
+function vStats(){
+ const [f,t]=range();
+ const gs=closedGames().filter(g=>g.date>=f&&g.date<=t);
+ const chron=[...gs].reverse();
+ const ag=new Map(),months=new Map();
+ const rec={win:null,loss:null,buys:null,streak:null};
+ for(const g of chron){const mk=g.date.slice(0,7);if(!months.has(mk))months.set(mk,new Map());const mm=months.get(mk);
+  for(const x of nets(g)){const a=ag.get(x.pid)||{pid:x.pid,n:0,in:0,net:0,best:-Infinity,worst:Infinity,wins:0,cur:0,streak:0,maxBuys:0};
+   const nb=(g.rows.find(r=>r.pid===x.pid).buys||[]).length;
+   a.n++;a.in+=x.in;a.net+=x.net;a.best=Math.max(a.best,x.net);a.worst=Math.min(a.worst,x.net);a.maxBuys=Math.max(a.maxBuys,nb);
+   if(x.net>0.004){a.wins++;a.cur++;a.streak=Math.max(a.streak,a.cur)}else a.cur=0;
+   ag.set(x.pid,a);mm.set(x.pid,(mm.get(x.pid)||0)+x.net);
+   if(!rec.win||x.net>rec.win.v)rec.win={pid:x.pid,v:x.net,d:g.date};
+   if(!rec.loss||x.net<rec.loss.v)rec.loss={pid:x.pid,v:x.net,d:g.date};
+   if(!rec.buys||nb>rec.buys.v)rec.buys={pid:x.pid,v:nb,d:g.date};
+  }}
+ const rows=[...ag.values()].sort((a,b)=>b.net-a.net);
+ for(const a of rows)if(!rec.streak||a.streak>rec.streak.v)rec.streak={pid:a.pid,v:a.streak};
+ const max=Math.max(1,...rows.map(r=>Math.abs(r.net)));
+ const mks=[...months.keys()].sort();
+ const pots=sum(gs.map(pot));
+ const P=[['month','החודש'],['q','3 חודשים'],['year','השנה'],['all','הכל'],['custom','טווח תאריכים']];
+ const top=rows[0],bottom=rows[rows.length-1];
+ // chart data
+ const cum=new Map();const series=new Map();
+ chron.forEach((g,gi)=>{for(const x of nets(g)){cum.set(x.pid,(cum.get(x.pid)||0)+x.net)}for(const r of rows){if(cum.has(r.pid)){if(!series.has(r.pid))series.set(r.pid,[]);series.get(r.pid).push([gi,cum.get(r.pid)])}}});
+ const ids=rows.map(r=>r.pid);
+ let sel=S.chartSel?S.chartSel.filter(id=>ids.includes(id)):null;
+ if(!sel||!sel.length)sel=[...rows].sort((a,b)=>Math.abs(b.net)-Math.abs(a.net)).slice(0,4).map(r=>r.pid);
+ CH={dates:chron.map(g=>g.date),series:sel.map(id=>({id,name:pname(id),color:pcolor(id),pts:series.get(id)||[]}))};
+ return `<div class="band"><h2>${rows.length&&top.net>0?`${esc(pname(top.pid))} מוביל ${{month:'החודש',q:'ב-3 החודשים האחרונים',year:'השנה',all:'בכל הזמנים',custom:'בטווח שנבחר'}[S.period]} עם ${esc(sfmt(top.net))}`:'רווח והפסד לפי תקופה'}</h2>
+ <div class="seg" style="margin-top:16px">${P.map(([k,l])=>`<button data-act="per" data-p="${k}" aria-pressed="${S.period===k}">${l}</button>`).join('')}</div>
+ ${S.period==='custom'?`<div class="row" style="max-width:420px;margin-top:12px"><label>מתאריך<input type="date" id="from" value="${esc(S.from)}"></label><label>עד תאריך<input type="date" id="to" value="${esc(S.to)}"></label></div>`:''}
+ <div class="figs"><div class="fig"><small>ערבים</small><b>${gs.length}</b></div><div class="fig"><small>כסף שעבר בקופות</small><b class="num">${esc(fmt(pots))}</b></div>
+ ${top&&top.net>0?`<div class="fig hl"><small>הרוויח הכי הרבה</small><b>${esc(pname(top.pid))}</b></div>`:''}
+ ${bottom&&bottom.net<0?`<div class="fig"><small>הפסיד הכי הרבה</small><b>${esc(pname(bottom.pid))}</b></div>`:''}</div></div>
+ ${rows.length?`
+ ${chron.length>1?`<section><h3>רווח מצטבר לאורך הערבים</h3>
+ <div class="chips" style="margin:10px 0">${rows.map(r=>`<button class="chip lgd" data-act="csel" data-id="${esc(r.pid)}" aria-pressed="${sel.includes(r.pid)}"><i style="background:${sel.includes(r.pid)?pcolor(r.pid):'transparent'};border-color:${pcolor(r.pid)}"></i>${esc(pname(r.pid))}</button>`).join('')}</div>
+ <div class="chartbox"><svg id="chart" role="img" aria-label="גרף רווח מצטבר"></svg><div id="tip" class="tip" hidden></div></div></section>`:''}
+ <section><h3 style="margin-bottom:12px">שיאים</h3><div class="figs recs">
+ ${rec.win&&rec.win.v>0?`<div class="card"><small class="mut">הערב הכי רווחי</small><b>${esc(pname(rec.win.pid))}</b>${snum(rec.win.v)}<small class="mut">${esc(fdate(rec.win.d))}</small></div>`:''}
+ ${rec.loss&&rec.loss.v<0?`<div class="card"><small class="mut">ההפסד הגדול ביותר</small><b>${esc(pname(rec.loss.pid))}</b>${snum(rec.loss.v)}<small class="mut">${esc(fdate(rec.loss.d))}</small></div>`:''}
+ ${rec.streak&&rec.streak.v>1?`<div class="card"><small class="mut">רצף ערבים ברווח</small><b>${esc(pname(rec.streak.pid))}</b><span>${rec.streak.v} ערבים ברצף</span></div>`:''}
+ ${rec.buys?`<div class="card"><small class="mut">הכי הרבה כניסות בערב</small><b>${esc(pname(rec.buys.pid))}</b><span>${rec.buys.v} כניסות</span><small class="mut">${esc(fdate(rec.buys.d))}</small></div>`:''}
+ </div></section>
+ <section class="grid2"><div><h3 style="margin-bottom:14px">רווח / הפסד בתקופה</h3><div class="bars">${rows.map(r=>`<div class="bar"><b>${esc(pname(r.pid))}</b><div class="tk"><span style="width:${(Math.abs(r.net)/max*100).toFixed(1)}%;background:${r.net>=0?'var(--win)':'var(--red)'}"></span></div>${snum(r.net)}</div>`).join('')}</div></div>
+ <div><h3 style="margin-bottom:6px">טבלת שחקנים</h3><table class="stack"><thead><tr><th>שחקן</th><th>ערבים</th><th>נכנס סה"כ</th><th>נטו</th><th>ממוצע לערב</th><th>ערב שיא</th><th>ערבים ברווח</th><th>רצף שיא</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${r.n}</td><td class="num">${esc(fmt(r.in))}</td><td>${snum(r.net)}</td><td>${snum(r.net/r.n)}</td><td>${snum(r.best)}</td><td>${r.wins} מתוך ${r.n}</td><td>${r.streak}</td></tr>`).join('')}</tbody></table></div></section>
+ ${mks.length>1?`<section><h3 style="margin-bottom:6px">לפי חודש</h3><div class="scroll"><table><thead><tr><th>שחקן</th>${mks.map(k=>`<th>${+k.slice(5)}/${k.slice(2,4)}</th>`).join('')}<th>סה"כ</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td>${mks.map(k=>{const v=months.get(k).get(r.pid);return `<td>${v==null?'<span class="mut">–</span>':snum(v)}</td>`}).join('')}<td>${snum(r.net)}</td></tr>`).join('')}</tbody></table></div></section>`:''}`
+ :`<section><div class="empty">אין ערבים סגורים בתקופה הזו.</div></section>`}`;
+}
+let chartRO=null;
+function drawChart(){
+ const svg=$('#chart');if(!svg||!CH)return;
+ if(chartRO)chartRO.disconnect();
+ chartRO=new ResizeObserver(()=>paint(svg));chartRO.observe(svg);
+ paint(svg);
+}
+function paint(svg){
+ const W=svg.clientWidth||600,H=Math.max(220,Math.min(340,W*0.5)),L=8,Rm=W<500?64:90,T=14,B=28;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+ const n=CH.dates.length;const all=CH.series.flatMap(s=>s.pts.map(p=>p[1]));
+ let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi-lo<1){hi+=1;lo-=1}
+ const pd=(hi-lo)*0.08;lo-=pd;hi+=pd;
+ const x=i=>L+(n<=1?0:(i/(n-1))*(W-L-Rm)),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const ticks=[];const step=niceStep((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)ticks.push(v);
+ let h='';
+ for(const v of ticks)h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v)<1e-9?'#5b6a63':'#1c2622'}" stroke-width="1"/><text x="${W-Rm+6}" y="${y(v)+4}" fill="#8f9a94" font-size="12">${esc(Math.round(v).toLocaleString('he-IL'))}</text>`;
+ const lab=[0,n-1];if(n>2)lab.splice(1,0,Math.floor((n-1)/2));
+ for(const i of lab)h+=`<text x="${x(i)}" y="${H-8}" fill="#8f9a94" font-size="12" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${esc(fdate(CH.dates[i]))}</text>`;
+ const ends=[];
+ for(const s of CH.series){if(!s.pts.length)continue;
+  h+=`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.pts.map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
+  const p=s.pts[s.pts.length-1];ends.push({y:y(p[1]),x:x(p[0]),s});
+  h+=`<circle cx="${x(p[0])}" cy="${y(p[1])}" r="4" fill="${s.color}" stroke="#07090a" stroke-width="2"/>`;}
+ if(CH.series.length<=4){ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  for(const e of ends)h+=`<text x="${W-Rm+6}" y="${e.y+4}" fill="#ece8df" font-size="12" font-weight="500">${esc(e.s.name.slice(0,10))}</text>`;}
+ h+=`<line id="xh" y1="${T}" y2="${H-B}" stroke="#8f9a94" stroke-width="1" visibility="hidden"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent" id="hit"/>`;
+ svg.innerHTML=h;
+ const tip=$('#tip'),xh=svg.querySelector('#xh');
+ const move=e=>{const r=svg.getBoundingClientRect();const px=e.clientX-r.left;let i=n<=1?0:Math.round((px-L)/((W-L-Rm)/(n-1)));i=Math.max(0,Math.min(n-1,i));
+  xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('visibility','visible');
+  const vals=CH.series.map(s=>{const p=[...s.pts].reverse().find(p=>p[0]<=i);return{s,v:p?p[1]:null}}).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
+  tip.innerHTML=`<b>${esc(fdate(CH.dates[i]))}</b>`+vals.map(o=>`<div><i style="background:${o.s.color}"></i>${esc(o.s.name)} ${snum(o.v)}</div>`).join('');
+  tip.hidden=false;const tx=x(i);tip.style.left=Math.min(Math.max(0,tx+12),W-tip.offsetWidth)+'px';if(tx+12+tip.offsetWidth>W)tip.style.left=Math.max(0,tx-12-tip.offsetWidth)+'px'};
+ svg.onpointermove=move;svg.onpointerdown=move;svg.onpointerleave=()=>{tip.hidden=true;xh.setAttribute('visibility','hidden')};
+}
+function niceStep(r){const p=10**Math.floor(Math.log10(r||1));const m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
+
+/* players & backup */
+function vPlayers(){
+ const cnt=new Map();for(const g of S.games.values())for(const r of g.rows)cnt.set(r.pid,(cnt.get(r.pid)||0)+1);
+ const ps=roster();
+ return `<section><h2>שחקנים</h2>
+ <form class="row" data-act="padd" style="max-width:520px;margin:16px 0"><label>שחקן חדש<input id="pname" placeholder="שם" autocomplete="off"></label><button class="pri">הוסף</button></form>
+ ${ps.length?`<table><thead><tr><th>שם</th><th>ערבים</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><input data-ren="${esc(p.id)}" value="${esc(p.name)}" aria-label="שם השחקן"></td><td>${cnt.get(p.id)||0}</td><td>${cnt.get(p.id)?'':`<button data-act="pdel" data-id="${esc(p.id)}">${S.confirm==='p'+p.id?'בטוח?':'מחק'}</button>`}</td></tr>`).join('')}</tbody></table><p class="mut"><small>שחקן שהשתתף בערבים לא נמחק, כדי לשמור על ההיסטוריה. שינוי שם נשמר כשיוצאים מהשדה.</small></p>`:'<div class="empty">עוד אין שחקנים.</div>'}</section>
+ <section class="card"><h3>גיבוי ושחזור</h3><p class="mut" style="margin:6px 0 12px">${S.players.size} שחקנים · ${S.games.size} ערבים. קובץ הגיבוי מכיל הכל, ואפשר לשחזר ממנו בכל רגע. השחזור מוסיף ומעדכן, ולא מוחק נתונים קיימים.</p>
+ <div class="acts"><button data-act="expjson">הורד גיבוי (JSON)</button><button data-act="expcsv">ייצוא לאקסל (CSV)</button><label class="filebtn">שחזר מגיבוי<input type="file" id="imp" accept=".json,application/json"></label></div><div id="expout"></div></section>`;
+}
+function backupJson(){return JSON.stringify({app:'poker-manager',v:1,exported:new Date().toISOString(),players:[...S.players.values()],games:[...S.games.values()]},null,1)}
+function csv(){
+ const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const L=[['תאריך','שחקן','כניסות','נכנס','יצא','רווח/הפסד','הוצאות (חלק)','נטו כולל הוצאות'].map(q).join(',')];
+ for(const g of [...closedGames()].reverse())for(const x of adjNets(g)){const r=g.rows.find(r=>r.pid===x.pid);L.push([g.date,pname(x.pid),(r.buys||[]).length,r2(x.in),r2(x.out),r2(x.net),r2(x.exp),r2(x.adj)].map(q).join(','))}
+ return '﻿'+L.join('\n');
+}
+async function offer(filename,data){
+ let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename,data});toast('הקובץ נשמר');return}catch(e){}}
+ const o=$('#expout');if(o){o.innerHTML='<p class="mut">ההורדה לא זמינה כאן. העתיקו ושמרו את הטקסט בקובץ:</p><textarea readonly></textarea>';const ta=o.querySelector('textarea');ta.value=data;ta.select()}
+}
+async function importFile(file){
+ try{const o=JSON.parse(await file.text());if(!o||!Array.isArray(o.players)||!Array.isArray(o.games))throw 0;
+  let np=0,ng=0;for(const p of o.players)if(p&&p.id&&p.name){savePlayer({id:String(p.id),name:String(p.name),created:+p.created||Date.now()});np++}
+  for(const g of o.games)if(g&&g.id&&Array.isArray(g.rows)&&g.date){if(g.status==='open'&&openGame()&&openGame().id!==g.id)g.status='closed';saveGame(g);ng++}
+  render(true);toast(`שוחזרו ${np} שחקנים ו-${ng} ערבים`)}
+ catch(e){toast('הקובץ לא נראה כמו גיבוי של האפליקציה')}
+}
+
+/* actions */
+function newPlayer(name){
+ name=name.trim();if(!name)return null;
+ const ex=[...S.players.values()].find(p=>p.name.trim()===name);if(ex)return ex;
+ const p={id:uid(),name,created:Date.now()};savePlayer(p);return p;
+}
+function summaryText(g){
+ const n=adjNets(g).sort((a,b)=>b.net-a.net),t=transfers(g),R=ratio(g);
+ return [`ערב פוקר ${fdate(g.date)}`,`קופה: ${fmt(pot(g))}`,'',...n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `${pname(x.pid)}: ${sfmt(x.net)} (${(r.buys||[]).length} כניסות${R&&!blank(r.chips)?`, ${fchips(r.chips)} ז'יטונים`:''})`}),
+  ...((g.exp||[]).length?['','הוצאות משותפות: '+(g.exp||[]).map(e=>`${e.d||'הוצאה'} ${fmt(e.a)} (שילם ${pname(e.pid)})`).join(', ')]:[]),
+  '','העברות:',...(t.length?t.map(x=>`${pname(x.from)} מעביר ל${pname(x.to)}: ${fmt(x.a)}${x.paid?' ✓ שולם':''}`):['אין'])].join('\n');
+}
+const A={
+ local:()=>goLocal(),
+ tog:b=>{const id=b.dataset.id;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);render(true)},
+ ngadd:()=>{const p=newPlayer($('#ngname').value);if(p)S.sel.add(p.id);render(true);$('#ngname')?.focus()},
+ start:()=>{const buy=num($('#ngbuy').value)||100;const rat=num($('#ngratio').value);const now=Date.now();
+  const g={id:uid(),date:$('#ngdate').value||today(),defBuy:buy,ratio:rat>0?rat:0,round:true,exp:[],paid:{},status:'open',created:now,rows:[...S.sel].map(pid=>({pid,buys:[{a:buy,t:now}],out:null}))};
+  S.sel.clear();S.ng={date:today(),buy:'',ratio:''};saveGame(g);render(true)},
+ buy:b=>{const g=openGame();const r=g.rows[+b.dataset.i];r.buys=[...(r.buys||[]),{a:+g.defBuy||100,t:Date.now()}];saveGame(g);render(true);toast(pname(r.pid)+': כניסה נוספת')},
+ custom:b=>{S.custom=+b.dataset.i;render(true);$('#cx')?.focus()},
+ cxcancel:()=>{S.custom=null;render(true)},
+ buyx:f=>{const a=num($('#cx').value);if(a<=0){toast('הזינו סכום חיובי');return}const g=openGame();const r=g.rows[+f.dataset.i];r.buys=[...(r.buys||[]),{a,t:Date.now()}];S.custom=null;saveGame(g);render(true)},
+ log:b=>{const i=+b.dataset.i;S.log=S.log===i?null:i;render(true)},
+ delbuy:b=>{const g=openGame();const r=g.rows[+b.dataset.i];r.buys=(r.buys||[]).filter((_,j)=>j!==+b.dataset.j);if(!r.buys.length)S.log=null;saveGame(g);render(true)},
+ rmrow:b=>{const g=openGame();g.rows.splice(+b.dataset.i,1);S.log=null;saveGame(g);render(true)},
+ addnew:()=>{const p=newPlayer($('#newname').value);if(!p)return;addToGame(p.id)},
+ setdef:()=>{const v=num($('#defbuy').value);if(v<=0){toast('הזינו סכום חיובי');return}const g=openGame();g.defBuy=v;saveGame(g);render(true);toast('הכניסה הבסיסית עודכנה')},
+ endnight:()=>{S.modal='settle';S.confirm=null;render(true)},
+ addexp:()=>{const g=openGame();const a=num($('#expa').value);if(a<=0){toast('הזינו סכום להוצאה');return}g.exp=[...(g.exp||[]),{id:uid(),d:$('#expd').value.trim(),a,pid:$('#expp').value}];saveGame(g);render(true)},
+ delexp:b=>{const g=openGame();g.exp=(g.exp||[]).filter((_,j)=>j!==+b.dataset.j);saveGame(g);render(true)},
+ close:()=>{const g=openGame();if(!g)return;const n=nets(g);const diff=r2(sum(n.map(x=>x.out))-pot(g));
+  if(Math.abs(diff)>=0.01&&S.confirm!=='close'){S.confirm='close';updSettle();toast('הקופה לא מאוזנת. לחצו שוב כדי לסגור בכל זאת.');return}
+  g.rows.forEach(r=>{if(ratio(g)){if(blank(r.chips))r.chips=0;r.out=r2(+r.chips/ratio(g))}else if(blank(r.out))r.out=0});
+  g.status='closed';g.closedAt=Date.now();S.confirm=null;saveGame(g);S.modal={sum:g.id};location.hash='history';render(true);toast('הערב נסגר ונשמר')},
+ delopen:()=>{const g=openGame();if(!g)return;if(S.confirm!=='delopen'){S.confirm='delopen';render(true);return}S.confirm=null;S.modal=null;delGame(g.id);render(true);toast('הערב נמחק')},
+ copy:async b=>{const g=S.games.get(b.dataset.g);const txt=summaryText(g);
+  try{await navigator.clipboard.writeText(txt);toast('הסיכום הועתק')}catch(e){const o=$('#copyout');if(o){o.innerHTML='<p class="mut">ההעתקה האוטומטית חסומה כאן. סמנו והעתיקו:</p><textarea readonly></textarea>';const ta=o.querySelector('textarea');ta.value=txt;ta.select()}}},
+ paid:b=>{const g=S.games.get(b.dataset.g);if(!g)return;g.paid={...(g.paid||{})};const k=b.dataset.k;if(g.paid[k])delete g.paid[k];else g.paid[k]=Date.now();saveGame(g);render(true)},
+ tgl:b=>{S.modal={sum:b.dataset.g};S.confirm=null;render(true)},
+ mclose:()=>closeModal(),
+ reopen:b=>{if(openGame())return;const g=S.games.get(b.dataset.g);g.status='open';g.created=Date.now();saveGame(g);S.modal=null;location.hash='live';render(true)},
+ delg:b=>{const id=b.dataset.g;if(S.confirm!=='del'+id){S.confirm='del'+id;render(true);return}S.confirm=null;S.modal=null;delGame(id);render(true);toast('הערב נמחק')},
+ per:b=>{S.period=b.dataset.p;render(true)},
+ csel:b=>{const id=b.dataset.id;const cur=new Set(CH?CH.series.map(s=>s.id):[]);cur.has(id)?cur.delete(id):cur.add(id);if(!cur.size)return;S.chartSel=[...cur];render(true)},
+ padd:()=>{const v=$('#pname').value;if(!v.trim())return;newPlayer(v);render(true);$('#pname')?.focus()},
+ pdel:b=>{const id=b.dataset.id;if(S.confirm!=='p'+id){S.confirm='p'+id;render(true);return}S.confirm=null;delPlayer(id);render(true)},
+ expjson:()=>offer('poker-backup-'+today()+'.json',backupJson()),
+ expcsv:()=>offer('poker-nights-'+today()+'.csv',csv())
+};
+function closeModal(){S.modal=null;S.confirm=null;render(true)}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal()});
+function addToGame(pid){const g=openGame();if(!g||g.rows.some(r=>r.pid===pid))return;g.rows.push({pid,buys:[{a:+g.defBuy||100,t:Date.now()}],out:null});saveGame(g);render(true);toast(pname(pid)+' הצטרף עם כניסה ראשונה')}
+app.addEventListener('click',e=>{if(e.target.matches('.ov')){closeModal();return}const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
+ const a=b.dataset.act;
+ if(!['close','delopen','delg','pdel','copy'].includes(a))S.confirm=null;
+ A[a]?.(b,e)});
+app.addEventListener('submit',e=>{e.preventDefault();A[e.target.dataset.act]?.(e.target,e)});
+app.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.out!=null){const g=openGame();if(!g)return;const r=g.rows[+t.dataset.out];const v=t.value===''?null:num(t.value);if(ratio(g)){r.chips=v;r.out=v==null?null:r2(v/ratio(g))}else r.out=v;S.confirm=null;saveGameSoon(g);updSettle()}
+ else if(t.dataset.buy){const g=openGame();if(!g)return;const [i,j]=t.dataset.buy.split(':').map(Number);const v=num(t.value);if(v>0){g.rows[i].buys[j].a=v;saveGameSoon(g)}}
+ else if(t.id==='ngdate')S.ng.date=t.value;
+ else if(t.id==='ngbuy')S.ng.buy=t.value;
+ else if(t.id==='ngratio')S.ng.ratio=t.value;
+});
+app.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='addsel'&&t.value)addToGame(t.value);
+ else if(t.dataset.buy){const g=openGame();if(g)saveGame(g);render(true)}
+ else if(t.id==='ratio'){const g=openGame();if(!g)return;const old=ratio(g),v=num(t.value);g.ratio=v>0?v:0;
+  g.rows.forEach(r=>{if(g.ratio&&!old){r.chips=blank(r.out)?null:r2(+r.out*g.ratio)}else if(!g.ratio&&old){r.out=blank(r.chips)?null:r2(+r.chips/old)}else if(g.ratio&&!blank(r.chips))r.out=r2(+r.chips/g.ratio)});saveGame(g);render(true)}
+ else if(t.id==='round'){const g=openGame();if(!g)return;g.round=t.checked;saveGame(g);updSettle()}
+ else if(t.id==='imp'&&t.files[0]){importFile(t.files[0]);t.value=''}
+ else if(t.dataset.ren){const p=S.players.get(t.dataset.ren);const v=t.value.trim();if(p&&v&&v!==p.name){savePlayer({...p,name:v});toast('השם עודכן')}}
+ else if(t.id==='from'||t.id==='to'){S[t.id]=t.value;render(true)}
+});
+function route(){const h=location.hash.slice(1);S.view=['live','history','stats','players'].includes(h)?h:'live';S.custom=null;S.confirm=null;S.log=null;if(S.modal==='settle'&&S.view!=='live')S.modal=null;render(true);try{scrollTo(0,0)}catch(e){}}
+addEventListener('hashchange',route);
+route();init();
+async function desk(){
+ let dk=null;try{dk=window.claude&&window.claude.use?await window.claude.use('desktop'):null}catch(e){}
+ if(!dk)return;
+ if(dk.app&&dk.app.dock){try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#0a2419';x.beginPath();x.roundRect?x.roundRect(0,0,256,256,56):x.rect(0,0,256,256);x.fill();
+  x.fillStyle='#d9a93f';x.beginPath();x.arc(128,128,92,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=14;x.setLineDash([30,22]);x.beginPath();x.arc(128,128,84,0,7);x.stroke();
+  x.setLineDash([]);x.fillStyle='#e03a4f';x.beginPath();x.arc(128,128,50,0,7);x.fill();
+  await dk.app.dock.setIcon(c.toDataURL('image/png'))}catch(e){}return}
+ const b=$('#inst');if(!dk.install)return;
+ const offer=st=>{if(st==='opened'||st==='cancelled')return;const open=st==='installed'&&dk.install.open;
+  if(open||st==='available'){b.hidden=false;b.textContent=open?'פתח באפליקציה למחשב':'התקן למחשב';b.onclick=()=>dk.install[open?'open':'request']().then(r=>{if(r==='installed')offer('installed');else if(r==='failed')toast('ההתקנה נכשלה')},()=>toast('ההתקנה לא זמינה כאן'))}
+  else b.hidden=true};
+ try{offer(await dk.install.state())}catch(e){}
+}
+desk();
+}
+
+</script>
+</body>
+</html>
