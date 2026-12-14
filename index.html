@@ -187,10 +187,14 @@ const pname=id=>S.players.get(id)?.name||'שחקן שנמחק';
 const outOf=(g,r)=>ratio(g)?(blank(r.chips)?null:+r.chips/ratio(g)):(blank(r.out)?null:+r.out);
 const nets=g=>g.rows.map(r=>{const i=bin(r),o=outOf(g,r)??0;return{pid:r.pid,in:i,out:o,net:o-i}});
 const expTotal=g=>sum((g.exp||[]).map(e=>+e.a||0));
+const expWho=(g,e)=>{const all=g.rows.map(r=>r.pid);const w=Array.isArray(e.w)?e.w.filter(p=>all.includes(p)):[];return w.length?w:all};
 function adjNets(g){
- const n=nets(g),cnt=n.length||1,share=expTotal(g)/cnt;
- return n.map(x=>({...x,exp:sum((g.exp||[]).filter(e=>e.pid===x.pid).map(e=>+e.a||0))-share,adj:x.net+sum((g.exp||[]).filter(e=>e.pid===x.pid).map(e=>+e.a||0))-share}));
+ const n=nets(g);
+ return n.map(x=>{const paid=sum((g.exp||[]).filter(e=>e.pid===x.pid).map(e=>+e.a||0));
+  const share=sum((g.exp||[]).map(e=>{const w=expWho(g,e);return w.includes(x.pid)?(+e.a||0)/w.length:0}));
+  return {...x,exp:paid-share,adj:x.net+paid-share}});
 }
+const expFor=(g,e)=>{const w=expWho(g,e);return w.length===g.rows.length?'כולם':w.map(pname).join(', ')};
 function settleList(list){
  const c=[],d=[];
  for(const x of list){const v=Math.round(x.v*100);if(v>0)c.push({pid:x.pid,v});else if(v<0)d.push({pid:x.pid,v:-v})}
@@ -311,9 +315,9 @@ function settleHtml(g){
  ${g.rows.map((r,i)=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td class="num">${esc(fmt(bin(r)))}</td><td><input type="number" inputmode="decimal" min="0" step="any" data-out="${i}" value="${esc(R?(r.chips??''):(r.out??''))}" aria-label="יצא עם – ${esc(pname(r.pid))}"></td>${R?`<td class="num" id="sh${i}"></td>`:''}<td id="net${i}"></td></tr>`).join('')}
  </tbody></table>
  <div id="bal"></div>
- <h3 style="margin-top:22px">הוצאות משותפות</h3><p class="mut" style="margin:4px 0 8px"><small>מתחלקות שווה בין כל השחקנים ונכנסות לחישוב ההעברות.</small></p>
- ${(g.exp||[]).map((e,j)=>`<div class="lg"><span>${esc(e.d||'הוצאה')}</span><span class="mut">שילם ${esc(pname(e.pid))}</span><b class="num">${esc(fmt(e.a))}</b><button class="x" data-act="delexp" data-j="${j}" aria-label="מחק הוצאה">×</button></div>`).join('')}
- <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><button>הוסף</button></form>
+ <h3 style="margin-top:22px">הוצאות משותפות</h3><p class="mut" style="margin:4px 0 8px"><small>מתחלקות שווה בין השחקנים שסומנו ונכנסות לחישוב ההעברות.</small></p>
+ ${(g.exp||[]).map((e,j)=>`<div class="lg"><span>${esc(e.d||'הוצאה')}</span><span class="mut">שילם ${esc(pname(e.pid))} · מתחלק בין: ${esc(expFor(g,e))}</span><b class="num">${esc(fmt(e.a))}</b><button class="x" data-act="delexp" data-j="${j}" aria-label="מחק הוצאה">×</button></div>`).join('')}
+ <form class="row" data-act="addexp" style="margin-top:8px"><label>מה<input id="expd" placeholder="פיצה, בירה…"></label><label>סכום<input id="expa" type="number" inputmode="decimal" min="0" step="any"></label><label>מי שילם<select id="expp">${g.rows.map(r=>`<option value="${esc(r.pid)}">${esc(pname(r.pid))}</option>`).join('')}</select></label><fieldset class="expw" style="border:0;padding:0;margin:0;flex:1 1 100%"><legend class="mut" style="padding:0;margin-bottom:4px"><small>מי משתתף בהוצאה</small></legend><div class="chips" style="margin:0">${g.rows.map(r=>`<label class="tg"><input type="checkbox" data-w="${esc(r.pid)}" checked> ${esc(pname(r.pid))}</label>`).join('')}</div></fieldset><button>הוסף</button></form>
  </div>
  <div class="card"><h3>מי מעביר למי</h3><div id="trs"></div>
  <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום לוואטסאפ</button><button class="pri" data-act="close" id="closebtn">סגור ערב ושמור</button></div>
@@ -356,7 +360,7 @@ function gameDetail(g){
  const n=adjNets(g).sort((a,b)=>b.net-a.net),t=transfers(g),R=ratio(g),hasExp=(g.exp||[]).length>0;
  return `<div class="grid2"><div><table class="stack"><thead><tr><th>שחקן</th><th>כניסות</th><th>נכנס</th><th>יצא</th><th>רווח / הפסד</th>${hasExp?'<th>כולל הוצאות</th>':''}</tr></thead><tbody>
  ${n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `<tr><td><b>${esc(pname(x.pid))}</b></td><td>${(r.buys||[]).length}</td><td class="num">${esc(fmt(x.in))}</td><td class="num">${esc(fmt(x.out))}${R&&!blank(r.chips)?`<br><small class="mut">${fchips(r.chips)} ז'יטונים</small>`:''}</td><td>${snum(x.net)}</td>${hasExp?`<td>${snum(x.adj)}</td>`:''}</tr>`}).join('')}</tbody></table>
- ${hasExp?`<p class="mut"><small>הוצאות: ${(g.exp||[]).map(e=>`${esc(e.d||'הוצאה')} ${esc(fmt(e.a))} (שילם ${esc(pname(e.pid))})`).join(' · ')}</small></p>`:''}</div>
+ ${hasExp?`<p class="mut"><small>הוצאות: ${(g.exp||[]).map(e=>`${esc(e.d||'הוצאה')} ${esc(fmt(e.a))} (שילם ${esc(pname(e.pid))}, מתחלק בין: ${esc(expFor(g,e))})`).join(' · ')}</small></p>`:''}</div>
  <div><h3 style="margin-bottom:4px">העברות</h3>${t.length?t.map(x=>trHtml(x,g.id)).join(''):'<p class="mut">אין העברות.</p>'}
  <div class="acts"><button data-act="copy" data-g="${esc(g.id)}">העתק סיכום</button><button data-act="reopen" data-g="${esc(g.id)}" ${openGame()?'disabled title="יש ערב פתוח"':''}>פתח לעריכה</button><button data-act="delg" data-g="${esc(g.id)}">${S.confirm==='del'+g.id?'בטוח? לחץ שוב':'מחק'}</button></div><div id="copyout"></div></div></div>`;
 }
@@ -519,7 +523,7 @@ function newPlayer(name){
 function summaryText(g){
  const n=adjNets(g).sort((a,b)=>b.net-a.net),t=transfers(g),R=ratio(g);
  return [`ערב פוקר ${fdate(g.date)}`,`קופה: ${fmt(pot(g))}`,'',...n.map(x=>{const r=g.rows.find(r=>r.pid===x.pid);return `${pname(x.pid)}: ${sfmt(x.net)} (${(r.buys||[]).length} כניסות${R&&!blank(r.chips)?`, ${fchips(r.chips)} ז'יטונים`:''})`}),
-  ...((g.exp||[]).length?['','הוצאות משותפות: '+(g.exp||[]).map(e=>`${e.d||'הוצאה'} ${fmt(e.a)} (שילם ${pname(e.pid)})`).join(', ')]:[]),
+  ...((g.exp||[]).length?['','הוצאות משותפות: '+(g.exp||[]).map(e=>`${e.d||'הוצאה'} ${fmt(e.a)} (שילם ${pname(e.pid)}, מתחלק בין: ${expFor(g,e)})`).join(', ')]:[]),
   '','העברות:',...(t.length?t.map(x=>`${pname(x.from)} מעביר ל${pname(x.to)}: ${fmt(x.a)}${x.paid?' ✓ שולם':''}`):['אין'])].join('\n');
 }
 const A={
@@ -539,7 +543,7 @@ const A={
  addnew:()=>{const p=newPlayer($('#newname').value);if(!p)return;addToGame(p.id)},
  setdef:()=>{const v=num($('#defbuy').value);if(v<=0){toast('הזינו סכום חיובי');return}const g=openGame();g.defBuy=v;saveGame(g);render(true);toast('הכניסה הבסיסית עודכנה')},
  endnight:()=>{S.modal='settle';S.confirm=null;render(true)},
- addexp:()=>{const g=openGame();const a=num($('#expa').value);if(a<=0){toast('הזינו סכום להוצאה');return}g.exp=[...(g.exp||[]),{id:uid(),d:$('#expd').value.trim(),a,pid:$('#expp').value}];saveGame(g);render(true)},
+ addexp:()=>{const g=openGame();const a=num($('#expa').value);if(a<=0){toast('הזינו סכום להוצאה');return}const w=[...document.querySelectorAll('.expw input[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w);if(!w.length){toast('בחרו לפחות שחקן אחד שמשתתף בהוצאה');return}const x={id:uid(),d:$('#expd').value.trim(),a,pid:$('#expp').value};if(w.length<g.rows.length)x.w=w;g.exp=[...(g.exp||[]),x];saveGame(g);render(true)},
  delexp:b=>{const g=openGame();g.exp=(g.exp||[]).filter((_,j)=>j!==+b.dataset.j);saveGame(g);render(true)},
  close:()=>{const g=openGame();if(!g)return;const n=nets(g);const diff=r2(sum(n.map(x=>x.out))-pot(g));
   if(Math.abs(diff)>=0.01&&S.confirm!=='close'){S.confirm='close';updSettle();toast('הקופה לא מאוזנת. לחצו שוב כדי לסגור בכל זאת.');return}
