@@ -29,6 +29,10 @@ header{background:var(--felt2);color:var(--on);border-bottom:1px solid #16201c}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:12px}
 header h1{font-size:22px;font-weight:800;display:flex;align-items:center;gap:10px}
 header h1 svg{width:28px;height:28px}
+.authbtn{background:transparent;color:var(--on);border:1px solid #2c3a34;min-height:40px;border-radius:999px;padding:6px 16px;font-weight:500}
+.robar{background:#10201a;border:1px solid #1d3b2e;color:#9fb5a9;border-radius:12px;padding:8px 14px;margin-top:16px;font-size:14px}
+.ro #app form,.ro #app button[data-act]:not([data-act=log]):not([data-act=copy]):not([data-act=tgl]):not([data-act=mclose]):not([data-act=per]):not([data-act=csel]):not([data-act=expjson]):not([data-act=expcsv]),.ro #app .filebtn{display:none!important}
+.ro #app input:not(#from):not(#to),.ro #app select{pointer-events:none}
 .instbtn{background:var(--gold);color:#1d1400;border:0;font-weight:700;min-height:40px;border-radius:999px;padding:6px 16px}
 nav{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto}
 nav a{color:var(--on);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:500;opacity:.8;min-height:44px;display:flex;align-items:center}
@@ -152,7 +156,7 @@ header .wrap{padding-block:10px}
 <h1><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#f2c14e"/><circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 4"/><circle cx="16" cy="16" r="8" fill="#c8102e"/></svg>ערב פוקר</h1>
 <nav id="nav">
 <a href="#live">הערב</a><a href="#history">היסטוריה</a><a href="#stats">רווח והפסד</a><a href="#players">שחקנים</a>
-</nav><button id="inst" hidden class="instbtn"></button></div></header>
+</nav><button id="inst" hidden class="instbtn"></button><button id="auth" hidden class="authbtn"></button></div></header>
 <main id="app" class="wrap"><p class="mut" style="padding:40px 0">טוען…</p></main>
 <div id="toast" role="status"></div>
 <script>
@@ -219,10 +223,18 @@ const roster=()=>[...S.players.values()].sort((a,b)=>a.name.localeCompare(b.name
 const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
 const pcolor=id=>{const i=[...S.players.values()].sort((a,b)=>(a.created||0)-(b.created||0)).findIndex(p=>p.id===id);return i>=0&&i<8?PAL[i]:'#7d8a84'};
 
+/* Firebase (for the public site). Leave apiKey empty to keep using Claude's db or localStorage. */
+const FB_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FB_VER='10.14.1';
+let fbAuth=null,fbUser=null;
+const VIEW_OK=['log','copy','tgl','mclose','per','csel','expjson','expcsv'];
+const ro=()=>S.mode==='fb'&&!fbUser;
+const roMsg=()=>toast('מצב צפייה בלבד. כדי לערוך צריך להתחבר כמנהל.');
 /* storage */
 let db=null;const LS='poker-manager-v1';const pend={},busy={};let dirty=null,gt=null;
 function persist(path,obj){
  if(S.mode==='local'){saveLocal();return}
+ if(ro()){roMsg();return}
  pend[path]={obj};flush(path);
 }
 async function flush(path){
@@ -248,14 +260,29 @@ function applySnap(key,snap){
  S[key]=next;
 }
 function goLocal(){S.mode='local';S.players.clear();S.games.clear();loadLocal();render(true)}
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+async function fbInit(){
+ const b='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
+ await loadJs(b+'firebase-app-compat.js');await Promise.all([loadJs(b+'firebase-firestore-compat.js'),loadJs(b+'firebase-auth-compat.js')]);
+ const fa=firebase.initializeApp(FB_CONFIG);const fs=fa.firestore();fbAuth=fa.auth();
+ const btn=$('#auth');
+ const show=()=>{btn.hidden=false;btn.textContent=fbUser?'יציאה':'כניסת מנהל';document.body.classList.toggle('ro',ro());if(S.mode==='fb')render(true)};
+ fbAuth.onAuthStateChanged(u=>{fbUser=u;show()});
+ fbAuth.getRedirectResult().catch(e=>toast('הכניסה נכשלה: '+(e?.message||e)));
+ btn.onclick=async()=>{if(fbUser){await fbAuth.signOut();return}
+  const pr=new firebase.auth.GoogleAuthProvider();
+  try{await fbAuth.signInWithPopup(pr)}catch(e){if(e&&/popup/i.test(e.code||''))fbAuth.signInWithRedirect(pr);else toast('הכניסה נכשלה: '+(e?.message||e))}};
+ return {doc:p=>fs.doc(p),collection:k=>fs.collection(k)};
+}
 async function init(){
  const timer=setTimeout(()=>{if(S.mode==='loading'){S.slow=true;render(true)}},10000);
- let api=null;
- try{api=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){api=null}
+ let api=null,mode='db';
+ if(FB_CONFIG.apiKey&&!(window.claude&&window.claude.use)){try{api=await fbInit();mode='fb'}catch(e){api=null;toast('החיבור למסד הנתונים נכשל')}}
+ else{try{api=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){api=null}}
  if(S.mode!=='loading')return;
  if(!api){clearTimeout(timer);goLocal();return}
  db=api;const seen={};
- const sub=key=>{try{db.collection(key).onSnapshot(s=>{if(S.mode==='local')return;applySnap(key,s);if(!seen[key]){seen[key]=1;if(seen.players&&seen.games){clearTimeout(timer);S.mode='db';render(true);return}}if(S.mode==='db')render()},e=>{toast('שגיאה בטעינה: '+(e?.message||e))})}catch(e){toast('שגיאה בטעינה')}};
+ const sub=key=>{try{db.collection(key).onSnapshot(s=>{if(S.mode==='local')return;applySnap(key,s);if(!seen[key]){seen[key]=1;if(seen.players&&seen.games){clearTimeout(timer);S.mode=mode;document.body.classList.toggle('ro',ro());render(true);return}}if(S.mode===mode)render()},e=>{toast('שגיאה בטעינה: '+(e?.message||e))})}catch(e){toast('שגיאה בטעינה')}};
  sub('players');sub('games');
 }
 
@@ -270,7 +297,7 @@ function render(force){
  if(S.mode==='loading'){app.innerHTML=`<div style="padding:40px 0"><p class="mut">טוען את הנתונים…</p>${S.slow?`<p>הטעינה לוקחת זמן. אפשר להמשיך לחכות, או לעבוד עם נתונים שנשמרים רק בדפדפן הזה.</p><button data-act="local">עבוד במצב מקומי</button>`:''}</div>`;return}
  const v={live:vLive,history:vHistory,stats:vStats,players:vPlayers}[S.view]||vLive;
  const sg=S.modal&&S.modal.sum&&S.games.get(S.modal.sum);
- app.innerHTML=v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
+ app.innerHTML=(ro()?'<p class="robar">מצב צפייה: הנתונים מתעדכנים בזמן אמת. רק המנהל יכול לערוך.</p>':'')+v()+(sg?modal('סיכום ערב · '+fdate(sg.date),sumHtml(sg)):'')+(S.mode==='local'?`<p class="mut" style="margin-top:32px"><small>הנתונים נשמרים בדפדפן הזה בלבד.</small></p>`:'');
  if(S.view==='live')updSettle();
  if(S.view==='stats')drawChart();
  const dl=app.querySelector('.dlg');if(dl&&!dl.contains(document.activeElement)){dl.tabIndex=-1;dl.focus({preventScroll:true})}
@@ -569,10 +596,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal()});
 function addToGame(pid){const g=openGame();if(!g||g.rows.some(r=>r.pid===pid))return;g.rows.push({pid,buys:[{a:+g.defBuy||100,t:Date.now()}],out:null});saveGame(g);render(true);toast(pname(pid)+' הצטרף עם כניסה ראשונה')}
 app.addEventListener('click',e=>{if(e.target.matches('.ov')){closeModal();return}const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;
  const a=b.dataset.act;
+ if(ro()&&!VIEW_OK.includes(a)){roMsg();return}
  if(!['close','delopen','delg','pdel','copy'].includes(a))S.confirm=null;
  A[a]?.(b,e)});
-app.addEventListener('submit',e=>{e.preventDefault();A[e.target.dataset.act]?.(e.target,e)});
+app.addEventListener('submit',e=>{e.preventDefault();if(ro()){roMsg();return}A[e.target.dataset.act]?.(e.target,e)});
 app.addEventListener('input',e=>{const t=e.target;
+ if(ro()&&!['from','to'].includes(t.id))return;
  if(t.dataset.out!=null){const g=openGame();if(!g)return;const r=g.rows[+t.dataset.out];const v=t.value===''?null:num(t.value);if(ratio(g)){r.chips=v;r.out=v==null?null:r2(v/ratio(g))}else r.out=v;S.confirm=null;saveGameSoon(g);updSettle()}
  else if(t.dataset.buy){const g=openGame();if(!g)return;const [i,j]=t.dataset.buy.split(':').map(Number);const v=num(t.value);if(v>0){g.rows[i].buys[j].a=v;saveGameSoon(g)}}
  else if(t.id==='ngdate')S.ng.date=t.value;
@@ -580,6 +609,7 @@ app.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='ngratio')S.ng.ratio=t.value;
 });
 app.addEventListener('change',e=>{const t=e.target;
+ if(ro()&&!['from','to'].includes(t.id))return;
  if(t.id==='addsel'&&t.value)addToGame(t.value);
  else if(t.dataset.buy){const g=openGame();if(g)saveGame(g);render(true)}
  else if(t.id==='ratio'){const g=openGame();if(!g)return;const old=ratio(g),v=num(t.value);g.ratio=v>0?v:0;

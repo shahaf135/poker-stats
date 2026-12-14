@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      // Anyone can view the data
+      allow read: if true;
+      // Only the admin can edit. Replace ADMIN_EMAIL with your Gmail address.
+      allow write: if request.auth != null
+                   && request.auth.token.email == "ADMIN_EMAIL"
+                   && request.auth.token.email_verified;
+    }
+  }
+}
