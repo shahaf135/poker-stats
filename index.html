@@ -352,12 +352,12 @@ function vLive(){
  <div class="players">${g.rows.map((r,i)=>{const b=r.buys||[];return `<div class="pl">
   <div class="top"><span class="nm">${esc(pname(r.pid))}</span><span class="amt num">${esc(fmt(bin(r)))}</span></div>
   <div class="stacks" aria-label="${b.length} כניסות">${b.map(()=>'<i></i>').join('')}</div>
-  ${S.custom===i?`<form class="row" data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="any" min="0" placeholder="סכום" aria-label="סכום כניסה" value="${esc(b.length?b[b.length-1].a:'')}"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
+  ${S.custom===i?`<form class="row" novalidate data-act="buyx" data-i="${i}"><input id="cx" type="number" inputmode="decimal" step="10" min="0" placeholder="סכום" aria-label="סכום כניסה" value="${esc(b.length?b[b.length-1].a:'')}"><button class="pri">הוסף</button><button type="button" data-act="cxcancel">ביטול</button></form>`:
   `<div class="btns"><button class="chipbtn" data-act="custom" data-i="${i}">+ כניסה נוספת</button>${b.length?`<button data-act="log" data-i="${i}" aria-expanded="${S.log===i}">יומן</button>`:`<button data-act="rmrow" data-i="${i}">הסר</button>`}</div>`}
   ${S.log===i&&b.length?`<div class="log">${b.map((x,j)=>`<div class="lg"><span class="mut num">${x.t?hm(x.t):'--:--'}</span><input type="number" inputmode="decimal" min="0" step="any" value="${esc(x.a)}" data-buy="${i}:${j}" aria-label="סכום כניסה ${j+1}"><button class="x" data-act="delbuy" data-i="${i}" data-j="${j}" aria-label="מחק כניסה">×</button></div>`).join('')}</div>`:''}
  </div>`}).join('')}</div>
  <div class="row" style="margin-top:20px">
-  <form class="row" data-act="addp" style="flex:1 1 100%">${avail.length?`<label>שחקן קיים<select id="addsel"><option value="">בחר…</option>${avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`:''}<label>${avail.length?'או שחקן חדש':'שחקן חדש'}<input id="newname" placeholder="שם" autocomplete="off"></label><label>סכום כניסה (₪)<input id="addamt" type="number" inputmode="decimal" min="0" step="any" placeholder="כמה נכנס"></label><button>הוסף לשולחן</button></form>
+  <form class="row" novalidate data-act="addp" style="flex:1 1 100%">${avail.length?`<label>שחקן קיים<select id="addsel"><option value="">בחר…</option>${avail.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`:''}<label>${avail.length?'או שחקן חדש':'שחקן חדש'}<input id="newname" placeholder="שם" autocomplete="off"></label><label>סכום כניסה (₪)<input id="addamt" type="number" inputmode="decimal" min="0" step="10" placeholder="כמה נכנס"></label><button>הוסף לשולחן</button></form>
  </div>
  <div class="endbar"><button class="pri" data-act="endnight">סיום הערב וסיכום</button><span class="mut">פותח חלון להזנת סכומי היציאה, הוצאות וחישוב ההעברות</span></div>
  </div>`+(S.modal==='settle'?modal('סיום הערב · '+fdate(g.date),settleHtml(g)):'');
@@ -401,7 +401,7 @@ function vNew(){
  const buy=S.ng.buy!==''?S.ng.buy:(last?.defBuy||100);
  const rat=S.ng.ratio!==''?S.ng.ratio:(last&&+last.ratio?last.ratio:'');
  return `<div class="band"><h2>ערב חדש</h2><p class="mut" style="margin:8px 0 18px">בחרו מי משחק. לכל שחקן תירשם כניסה ראשונה אוטומטית.</p>
- <div class="row" style="max-width:720px"><label>כניסה ראשונה לכל שחקן (₪)<input id="ngbuy" type="number" inputmode="decimal" min="0" step="any" value="${esc(buy)}"></label><label>ז'יטונים לכל ₪1<input id="ngratio" type="number" inputmode="decimal" min="0" step="any" value="${esc(rat)}" placeholder="לא חובה"></label></div>
+ <div class="row" style="max-width:720px"><label>כניסה ראשונה לכל שחקן (₪)<input id="ngbuy" type="number" inputmode="decimal" min="0" step="10" value="${esc(buy)}"></label><label>ז'יטונים לכל ₪1<input id="ngratio" type="number" inputmode="decimal" min="0" step="any" value="${esc(rat)}" placeholder="לא חובה"></label></div>
  <p style="margin:20px 0 0;font-weight:500">מי משחק הערב?</p>
  ${ps.length?`<div class="chips">${ps.map(p=>`<button class="chip" data-act="tog" data-id="${esc(p.id)}" aria-pressed="${S.sel.has(p.id)}">${esc(p.name)}</button>`).join('')}</div>`:'<p class="mut">עוד אין שחקנים. הוסיפו את הראשונים:</p>'}
  <form class="row" data-act="ngadd" style="max-width:520px"><label>שחקן חדש<input id="ngname" placeholder="שם" autocomplete="off"></label><button>הוסף</button></form>
