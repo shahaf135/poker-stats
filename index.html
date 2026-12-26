@@ -46,7 +46,7 @@ nav a{color:var(--mut);text-decoration:none;padding:8px 16px;border-radius:10px;
 nav a:hover{color:var(--ink)}
 nav a[aria-current=page]{background:rgba(229,186,98,.12);color:var(--gold)}
 nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-main{padding-block:0 60px}
+main.wrap{padding-bottom:60px}
 .band{background:linear-gradient(180deg,rgba(17,22,30,.9),rgba(13,17,23,.92));border:1px solid var(--line);border-radius:24px;color:var(--on);margin-top:22px;padding:24px clamp(16px,3vw,32px) 28px;box-shadow:0 30px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);position:relative;overflow:hidden}
 .band::before{content:"";position:absolute;inset:-40% 40% auto -20%;height:260px;background:radial-gradient(closest-side,rgba(229,186,98,.12),transparent);pointer-events:none}
 .band>*{position:relative}
@@ -177,7 +177,7 @@ textarea{direction:rtl;text-align:right;width:100%;min-height:160px;font:inherit
 header{backdrop-filter:none;-webkit-backdrop-filter:none;background:#05070a}
 nav{position:fixed;bottom:0;inset-inline:0;z-index:40;margin:0;gap:0;background:rgba(5,7,10,.92);backdrop-filter:blur(14px);border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 8px calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr)}
 nav a{justify-content:center;border-radius:12px;font-size:14px;padding:10px 4px;text-align:center}
-main{padding-bottom:130px}
+main.wrap{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 header .wrap{padding-block:10px}
 #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 .band{padding-top:20px;border-radius:20px}
@@ -188,7 +188,7 @@ header .wrap{padding-block:10px}
 .ov{padding:0;place-items:end stretch}
 .dlg{width:100%;border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0}
 .dlg .dh{padding:12px 16px}.dlg .dh h2{font-size:20px!important}
-.dlg .db{padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
+.dlg .db{padding:4px 16px calc(72px + env(safe-area-inset-bottom))}
 .dlg .acts{flex-wrap:nowrap;gap:8px}.dlg .acts button,.dlg .acts a.wa{flex:1 1 0;font-size:14px;padding:8px 6px;line-height:1.25;text-align:center}
 .figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fig{padding:12px 14px}
